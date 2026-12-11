@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using PharmacyApp.Domain.DataStructures;
 using PharmacyApp.Domain.Entities;
 using PharmacyApp.Domain.Interfaces;
+using PharmacyApp.Domain.Persistence;
 using PharmacyApp.Domain.Repositories;
 using PharmacyApp.Presentation.Constants;
 using PharmacyApp.Presentation.Controls;
@@ -21,19 +24,82 @@ namespace PharmacyApp.Presentation
         private readonly IMedicineRepository _medicineRepository;
         private readonly ISaleRepository _saleRepository;
         private readonly IPrescriptionRepository _prescriptionRepository;
+        private readonly IPrescriptionDispenseQueue _dispenseQueue;
+        private readonly IDataStorageService _storageService;
+        private readonly string _dataFilePath;
 
-        public MainForm()
+        public MainForm() : this(null)
+        {
+        }
+
+        public MainForm(string? dataFilePath)
         {
             InitializeComponent();
             _medicineRepository = new InMemoryMedicineRepository(seedSampleData: true);
             _saleRepository = new InMemorySaleRepository();
             _prescriptionRepository = new InMemoryPrescriptionRepository();
+            _dispenseQueue = new PrescriptionDispenseQueue();
+            _storageService = new JsonDataStorageService();
+            _dataFilePath = string.IsNullOrWhiteSpace(dataFilePath)
+                ? Path.Combine(AppContext.BaseDirectory, "Data", "pharmacy_data.json")
+                : dataFilePath;
         }
 
         private void MainForm_Load(object? sender, EventArgs e)
         {
             SetupGridColumns();
+            LoadPersistedData();
             RefreshData();
+        }
+
+        private void LoadPersistedData()
+        {
+            if (!File.Exists(_dataFilePath)) return;
+
+            try
+            {
+                var snapshot = _storageService.Load(_dataFilePath);
+                _medicineRepository.LoadAll(snapshot.Medicines);
+                _saleRepository.LoadAll(snapshot.Sales);
+                _prescriptionRepository.LoadAll(snapshot.Prescriptions);
+                _dispenseQueue.LoadAll(snapshot.PendingQueue);
+            }
+            catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(
+                    $"Could not load saved pharmacy data from:\n{_dataFilePath}\n\nReason: {ex.Message}\n\nDefault sample data will be used.",
+                    "Data Load Warning",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+        }
+
+        private PharmacyDataSnapshot BuildSnapshot() => new()
+        {
+            Medicines = _medicineRepository.GetAll().ToList(),
+            Sales = _saleRepository.GetAll().ToList(),
+            Prescriptions = _prescriptionRepository.GetAll().ToList(),
+            PendingQueue = _dispenseQueue.GetPending().ToList()
+        };
+
+        private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
+        {
+            try
+            {
+                _storageService.Save(_dataFilePath, BuildSnapshot());
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                var choice = MessageBox.Show(
+                    $"Failed to save pharmacy data to:\n{_dataFilePath}\n\nReason: {ex.Message}\n\nExit anyway without saving?",
+                    "Data Save Error",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Error);
+                if (choice == DialogResult.No)
+                {
+                    e.Cancel = true;
+                }
+            }
         }
 
         private void SetupGridColumns()

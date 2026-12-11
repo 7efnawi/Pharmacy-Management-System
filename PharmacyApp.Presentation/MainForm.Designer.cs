@@ -547,6 +547,7 @@ namespace PharmacyApp.Presentation
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Text = "Pharmacy Management System — Windows Programming I";
             this.Load += new System.EventHandler(this.MainForm_Load);
+            this.FormClosing += new FormClosingEventHandler(this.MainForm_FormClosing);
             this.KeyDown += new KeyEventHandler(this.MainForm_KeyDown);
 
             this.menuStripMain.ResumeLayout(false);
