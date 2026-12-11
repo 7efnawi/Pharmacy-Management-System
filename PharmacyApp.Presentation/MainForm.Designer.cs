@@ -12,10 +12,16 @@ namespace PharmacyApp.Presentation
         private MenuStrip menuStripMain;
         private ToolStripMenuItem menuFile;
         private ToolStripMenuItem menuFileNewMedicine;
+        private ToolStripMenuItem menuFileSaveData;
+        private ToolStripMenuItem menuFileLoadData;
         private ToolStripMenuItem menuFileExportCsv;
         private ToolStripMenuItem menuFileExit;
 
         private ToolStripMenuItem menuEdit;
+        private ToolStripMenuItem menuEditUndo;
+        private ToolStripMenuItem menuEditCopy;
+        private ToolStripMenuItem menuEditCut;
+        private ToolStripMenuItem menuEditPaste;
         private ToolStripMenuItem menuEditMedicine;
         private ToolStripMenuItem menuEditDelete;
         private ToolStripMenuItem menuEditFind;
@@ -29,6 +35,7 @@ namespace PharmacyApp.Presentation
         private ToolStripMenuItem menuOperations;
         private ToolStripMenuItem menuOperationsNewSale;
         private ToolStripMenuItem menuOperationsPrescription;
+        private ToolStripMenuItem menuOperationsDispenseNext;
 
         private ToolStripMenuItem menuHelp;
         private ToolStripMenuItem menuHelpAbout;
@@ -38,6 +45,8 @@ namespace PharmacyApp.Presentation
         private ToolStripButton btnToolNewMedicine;
         private ToolStripButton btnToolNewSale;
         private ToolStripButton btnToolPrescription;
+        private ToolStripButton btnToolUndo;
+        private ToolStripButton btnToolSaveData;
         private ToolStripButton btnToolExport;
         private ToolStripSeparator toolStripSeparator1;
         private ToolStripButton btnToolRefresh;
@@ -47,6 +56,9 @@ namespace PharmacyApp.Presentation
 
         // ContextMenuStrip for DataGridView
         private ContextMenuStrip contextMenuGrid;
+        private ToolStripMenuItem menuContextCopy;
+        private ToolStripMenuItem menuContextCut;
+        private ToolStripMenuItem menuContextPaste;
         private ToolStripMenuItem menuContextEdit;
         private ToolStripMenuItem menuContextDelete;
         private ToolStripMenuItem menuContextNew;
@@ -89,10 +101,16 @@ namespace PharmacyApp.Presentation
             this.menuStripMain = new MenuStrip();
             this.menuFile = new ToolStripMenuItem();
             this.menuFileNewMedicine = new ToolStripMenuItem();
+            this.menuFileSaveData = new ToolStripMenuItem();
+            this.menuFileLoadData = new ToolStripMenuItem();
             this.menuFileExportCsv = new ToolStripMenuItem();
             this.menuFileExit = new ToolStripMenuItem();
 
             this.menuEdit = new ToolStripMenuItem();
+            this.menuEditUndo = new ToolStripMenuItem();
+            this.menuEditCopy = new ToolStripMenuItem();
+            this.menuEditCut = new ToolStripMenuItem();
+            this.menuEditPaste = new ToolStripMenuItem();
             this.menuEditMedicine = new ToolStripMenuItem();
             this.menuEditDelete = new ToolStripMenuItem();
             this.menuEditFind = new ToolStripMenuItem();
@@ -106,6 +124,7 @@ namespace PharmacyApp.Presentation
             this.menuOperations = new ToolStripMenuItem();
             this.menuOperationsNewSale = new ToolStripMenuItem();
             this.menuOperationsPrescription = new ToolStripMenuItem();
+            this.menuOperationsDispenseNext = new ToolStripMenuItem();
 
             this.menuHelp = new ToolStripMenuItem();
             this.menuHelpAbout = new ToolStripMenuItem();
@@ -114,6 +133,8 @@ namespace PharmacyApp.Presentation
             this.btnToolNewMedicine = new ToolStripButton();
             this.btnToolNewSale = new ToolStripButton();
             this.btnToolPrescription = new ToolStripButton();
+            this.btnToolUndo = new ToolStripButton();
+            this.btnToolSaveData = new ToolStripButton();
             this.btnToolExport = new ToolStripButton();
             this.toolStripSeparator1 = new ToolStripSeparator();
             this.btnToolRefresh = new ToolStripButton();
@@ -122,6 +143,9 @@ namespace PharmacyApp.Presentation
             this.btnToolFilterAll = new ToolStripButton();
 
             this.contextMenuGrid = new ContextMenuStrip(this.components);
+            this.menuContextCopy = new ToolStripMenuItem();
+            this.menuContextCut = new ToolStripMenuItem();
+            this.menuContextPaste = new ToolStripMenuItem();
             this.menuContextEdit = new ToolStripMenuItem();
             this.menuContextDelete = new ToolStripMenuItem();
             this.menuContextNew = new ToolStripMenuItem();
@@ -172,6 +196,9 @@ namespace PharmacyApp.Presentation
             // 
             this.menuFile.DropDownItems.AddRange(new ToolStripItem[] {
                 this.menuFileNewMedicine,
+                new ToolStripSeparator(),
+                this.menuFileSaveData,
+                this.menuFileLoadData,
                 this.menuFileExportCsv,
                 new ToolStripSeparator(),
                 this.menuFileExit
@@ -186,6 +213,22 @@ namespace PharmacyApp.Presentation
             this.menuFileNewMedicine.ShortcutKeys = Keys.Control | Keys.N;
             this.menuFileNewMedicine.Text = "&New Medicine";
             this.menuFileNewMedicine.Click += new System.EventHandler(this.MenuFileNewMedicine_Click);
+
+            // 
+            // menuFileSaveData
+            // 
+            this.menuFileSaveData.Name = "menuFileSaveData";
+            this.menuFileSaveData.ShortcutKeys = Keys.Control | Keys.Shift | Keys.S;
+            this.menuFileSaveData.Text = "&Save Data (JSON)...";
+            this.menuFileSaveData.Click += new System.EventHandler(this.MenuFileSaveData_Click);
+
+            // 
+            // menuFileLoadData
+            // 
+            this.menuFileLoadData.Name = "menuFileLoadData";
+            this.menuFileLoadData.ShortcutKeys = Keys.Control | Keys.Shift | Keys.O;
+            this.menuFileLoadData.Text = "&Load Data (JSON)...";
+            this.menuFileLoadData.Click += new System.EventHandler(this.MenuFileLoadData_Click);
 
             // 
             // menuFileExportCsv
@@ -207,6 +250,12 @@ namespace PharmacyApp.Presentation
             // menuEdit
             // 
             this.menuEdit.DropDownItems.AddRange(new ToolStripItem[] {
+                this.menuEditUndo,
+                new ToolStripSeparator(),
+                this.menuEditCopy,
+                this.menuEditCut,
+                this.menuEditPaste,
+                new ToolStripSeparator(),
                 this.menuEditMedicine,
                 this.menuEditDelete,
                 new ToolStripSeparator(),
@@ -214,6 +263,38 @@ namespace PharmacyApp.Presentation
             });
             this.menuEdit.Name = "menuEdit";
             this.menuEdit.Text = "&Edit";
+
+            // 
+            // menuEditUndo
+            // 
+            this.menuEditUndo.Name = "menuEditUndo";
+            this.menuEditUndo.ShortcutKeyDisplayString = "Ctrl+Z";
+            this.menuEditUndo.Text = "&Undo Inventory Change";
+            this.menuEditUndo.Click += new System.EventHandler(this.MenuEditUndo_Click);
+
+            // 
+            // menuEditCopy
+            // 
+            this.menuEditCopy.Name = "menuEditCopy";
+            this.menuEditCopy.ShortcutKeyDisplayString = "Ctrl+C";
+            this.menuEditCopy.Text = "&Copy Medicine";
+            this.menuEditCopy.Click += new System.EventHandler(this.MenuEditCopy_Click);
+
+            // 
+            // menuEditCut
+            // 
+            this.menuEditCut.Name = "menuEditCut";
+            this.menuEditCut.ShortcutKeyDisplayString = "Ctrl+X";
+            this.menuEditCut.Text = "Cu&t Medicine";
+            this.menuEditCut.Click += new System.EventHandler(this.MenuEditCut_Click);
+
+            // 
+            // menuEditPaste
+            // 
+            this.menuEditPaste.Name = "menuEditPaste";
+            this.menuEditPaste.ShortcutKeyDisplayString = "Ctrl+V";
+            this.menuEditPaste.Text = "&Paste Medicine";
+            this.menuEditPaste.Click += new System.EventHandler(this.MenuEditPaste_Click);
 
             // 
             // menuEditMedicine
@@ -289,7 +370,9 @@ namespace PharmacyApp.Presentation
             // 
             this.menuOperations.DropDownItems.AddRange(new ToolStripItem[] {
                 this.menuOperationsNewSale,
-                this.menuOperationsPrescription
+                this.menuOperationsPrescription,
+                new ToolStripSeparator(),
+                this.menuOperationsDispenseNext
             });
             this.menuOperations.Name = "menuOperations";
             this.menuOperations.Text = "&Operations";
@@ -309,6 +392,14 @@ namespace PharmacyApp.Presentation
             this.menuOperationsPrescription.ShortcutKeys = Keys.Control | Keys.K;
             this.menuOperationsPrescription.Text = "New &Prescription";
             this.menuOperationsPrescription.Click += new System.EventHandler(this.MenuOperationsPrescription_Click);
+
+            // 
+            // menuOperationsDispenseNext
+            // 
+            this.menuOperationsDispenseNext.Name = "menuOperationsDispenseNext";
+            this.menuOperationsDispenseNext.ShortcutKeys = Keys.Control | Keys.D;
+            this.menuOperationsDispenseNext.Text = "&Dispense Next (FIFO)";
+            this.menuOperationsDispenseNext.Click += new System.EventHandler(this.BtnDispenseNext_Click);
 
             // 
             // menuHelp
@@ -334,6 +425,8 @@ namespace PharmacyApp.Presentation
                 this.btnToolNewMedicine,
                 this.btnToolNewSale,
                 this.btnToolPrescription,
+                this.btnToolUndo,
+                this.btnToolSaveData,
                 this.btnToolExport,
                 this.toolStripSeparator1,
                 this.btnToolRefresh,
@@ -371,10 +464,26 @@ namespace PharmacyApp.Presentation
             this.btnToolPrescription.Click += new System.EventHandler(this.MenuOperationsPrescription_Click);
 
             // 
+            // btnToolUndo
+            // 
+            this.btnToolUndo.Name = "btnToolUndo";
+            this.btnToolUndo.Text = "↩️ Undo";
+            this.btnToolUndo.ToolTipText = "Undo Last Inventory Action (Ctrl+Z)";
+            this.btnToolUndo.Click += new System.EventHandler(this.MenuEditUndo_Click);
+
+            // 
+            // btnToolSaveData
+            // 
+            this.btnToolSaveData.Name = "btnToolSaveData";
+            this.btnToolSaveData.Text = "💾 Save";
+            this.btnToolSaveData.ToolTipText = "Save JSON Data Snapshot (Ctrl+Shift+S)";
+            this.btnToolSaveData.Click += new System.EventHandler(this.MenuFileSaveData_Click);
+
+            // 
             // btnToolExport
             // 
             this.btnToolExport.Name = "btnToolExport";
-            this.btnToolExport.Text = "💾 Export CSV";
+            this.btnToolExport.Text = "📄 Export CSV";
             this.btnToolExport.ToolTipText = "Export Inventory to CSV (Ctrl+S)";
             this.btnToolExport.Click += new System.EventHandler(this.MenuFileExportCsv_Click);
 
@@ -420,6 +529,10 @@ namespace PharmacyApp.Presentation
             // contextMenuGrid
             // 
             this.contextMenuGrid.Items.AddRange(new ToolStripItem[] {
+                this.menuContextCopy,
+                this.menuContextCut,
+                this.menuContextPaste,
+                new ToolStripSeparator(),
                 this.menuContextEdit,
                 this.menuContextDelete,
                 new ToolStripSeparator(),
@@ -427,7 +540,28 @@ namespace PharmacyApp.Presentation
                 this.menuContextRefresh
             });
             this.contextMenuGrid.Name = "contextMenuGrid";
-            this.contextMenuGrid.Size = new Size(205, 104);
+            this.contextMenuGrid.Size = new Size(215, 160);
+
+            // 
+            // menuContextCopy
+            // 
+            this.menuContextCopy.Name = "menuContextCopy";
+            this.menuContextCopy.Text = "📋 Copy Medicine (Ctrl+C)";
+            this.menuContextCopy.Click += new System.EventHandler(this.MenuEditCopy_Click);
+
+            // 
+            // menuContextCut
+            // 
+            this.menuContextCut.Name = "menuContextCut";
+            this.menuContextCut.Text = "✂️ Cut Medicine (Ctrl+X)";
+            this.menuContextCut.Click += new System.EventHandler(this.MenuEditCut_Click);
+
+            // 
+            // menuContextPaste
+            // 
+            this.menuContextPaste.Name = "menuContextPaste";
+            this.menuContextPaste.Text = "📥 Paste Medicine (Ctrl+V)";
+            this.menuContextPaste.Click += new System.EventHandler(this.MenuEditPaste_Click);
 
             // 
             // menuContextEdit

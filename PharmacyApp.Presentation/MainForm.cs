@@ -277,8 +277,20 @@ namespace PharmacyApp.Presentation
             bool hasSelection = dgvMedicines.CurrentRow != null && dgvMedicines.CurrentRow.Index >= 0;
             menuEditMedicine.Enabled = hasSelection;
             menuEditDelete.Enabled = hasSelection;
+            menuEditCopy.Enabled = hasSelection;
+            menuEditCut.Enabled = hasSelection;
             menuContextEdit.Enabled = hasSelection;
             menuContextDelete.Enabled = hasSelection;
+            menuContextCopy.Enabled = hasSelection;
+            menuContextCut.Enabled = hasSelection;
+
+            bool canUndo = _historyStack.CanUndo;
+            menuEditUndo.Enabled = canUndo;
+            btnToolUndo.Enabled = canUndo;
+
+            bool hasPendingQueue = _dispenseQueue.Count > 0;
+            menuOperationsDispenseNext.Enabled = hasPendingQueue;
+            btnDispenseNext.Enabled = hasPendingQueue;
         }
 
         private void TxtSearch_TextChanged(object? sender, EventArgs e)
@@ -290,11 +302,24 @@ namespace PharmacyApp.Presentation
         {
             if (e.RowIndex >= 0 && dgvMedicines.Rows[e.RowIndex].DataBoundItem is Medicine med)
             {
-                using var form = new MedicineForm(_medicineRepository, med);
-                if (form.ShowDialog(this) == DialogResult.OK)
+                EditMedicineWithUndo(med);
+            }
+        }
+
+        private void EditMedicineWithUndo(Medicine med)
+        {
+            var before = med.Clone();
+            using var form = new MedicineForm(_medicineRepository, med);
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                _historyStack.Push(new InventoryAction
                 {
-                    RefreshData();
-                }
+                    ActionType = InventoryActionType.Update,
+                    BeforeSnapshot = before,
+                    AfterSnapshot = med.Clone(),
+                    Description = $"Updated {med.Name} ({med.MedicineId})"
+                });
+                RefreshData();
             }
         }
 
@@ -360,6 +385,39 @@ namespace PharmacyApp.Presentation
                 PasteMedicine();
                 e.Handled = true;
             }
+            // Ctrl+Z -> Undo Last Inventory Action (when not typing in search box)
+            else if (e.Control && e.KeyCode == Keys.Z && !txtSearch.Focused)
+            {
+                UndoLastInventoryAction();
+                e.Handled = true;
+            }
+        }
+
+        private void MenuEditUndo_Click(object? sender, EventArgs e) => UndoLastInventoryAction();
+        private void MenuEditCopy_Click(object? sender, EventArgs e) => CopySelectedMedicine();
+        private void MenuEditCut_Click(object? sender, EventArgs e) => CutSelectedMedicine();
+        private void MenuEditPaste_Click(object? sender, EventArgs e) => PasteMedicine();
+
+        private void UndoLastInventoryAction()
+        {
+            var action = _historyStack.Pop();
+            if (action is null) return;
+
+            switch (action.ActionType)
+            {
+                case InventoryActionType.Add when action.AfterSnapshot is not null:
+                    _medicineRepository.Delete(action.AfterSnapshot.MedicineId);
+                    break;
+                case InventoryActionType.Delete when action.BeforeSnapshot is not null:
+                    _medicineRepository.Add(action.BeforeSnapshot.Clone());
+                    break;
+                case InventoryActionType.Update when action.BeforeSnapshot is not null:
+                    _medicineRepository.Update(action.BeforeSnapshot.Clone());
+                    break;
+            }
+
+            RefreshData();
+            lblStatus.Text = $"Undid: {action.Description}";
         }
 
         private void CopySelectedMedicine()
@@ -467,10 +525,68 @@ namespace PharmacyApp.Presentation
 
         private void MenuFileNewMedicine_Click(object? sender, EventArgs e)
         {
+            var existingIds = _medicineRepository.GetAll().Select(m => m.MedicineId).ToHashSet();
             using var form = new MedicineForm(_medicineRepository);
             if (form.ShowDialog(this) == DialogResult.OK)
             {
+                var added = _medicineRepository.GetAll().FirstOrDefault(m => !existingIds.Contains(m.MedicineId));
+                if (added is not null)
+                {
+                    _historyStack.Push(new InventoryAction
+                    {
+                        ActionType = InventoryActionType.Add,
+                        AfterSnapshot = added.Clone(),
+                        Description = $"Added {added.Name} ({added.MedicineId})"
+                    });
+                }
                 RefreshData();
+            }
+        }
+
+        private void MenuFileSaveData_Click(object? sender, EventArgs e)
+        {
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "JSON Data Files (*.json)|*.json|All Files (*.*)|*.*",
+                FileName = Path.GetFileName(_dataFilePath),
+                InitialDirectory = Path.GetDirectoryName(_dataFilePath) ?? AppContext.BaseDirectory,
+                Title = "Save Pharmacy Data Snapshot"
+            };
+
+            if (sfd.ShowDialog(this) != DialogResult.OK) return;
+
+            try
+            {
+                _storageService.Save(sfd.FileName, BuildSnapshot());
+                lblStatus.Text = $"Saved snapshot to {Path.GetFileName(sfd.FileName)}";
+                MessageBox.Show($"Pharmacy data saved to:\n{sfd.FileName}", "Save Successful", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show($"Failed to save JSON data: {ex.Message}", "Save Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void MenuFileLoadData_Click(object? sender, EventArgs e)
+        {
+            using var ofd = new OpenFileDialog
+            {
+                Filter = "JSON Data Files (*.json)|*.json|All Files (*.*)|*.*",
+                InitialDirectory = Path.GetDirectoryName(_dataFilePath) ?? AppContext.BaseDirectory,
+                Title = "Load Pharmacy Data Snapshot"
+            };
+
+            if (ofd.ShowDialog(this) != DialogResult.OK) return;
+
+            try
+            {
+                ApplySnapshot(_storageService.Load(ofd.FileName));
+                RefreshData();
+                lblStatus.Text = $"Loaded snapshot from {Path.GetFileName(ofd.FileName)}";
+            }
+            catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show($"Failed to load JSON data: {ex.Message}", "Load Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -506,11 +622,7 @@ namespace PharmacyApp.Presentation
         {
             if (dgvMedicines.CurrentRow?.DataBoundItem is Medicine med)
             {
-                using var form = new MedicineForm(_medicineRepository, med);
-                if (form.ShowDialog(this) == DialogResult.OK)
-                {
-                    RefreshData();
-                }
+                EditMedicineWithUndo(med);
             }
             else
             {
@@ -523,13 +635,19 @@ namespace PharmacyApp.Presentation
             if (dgvMedicines.CurrentRow?.DataBoundItem is Medicine med)
             {
                 var confirm = MessageBox.Show(
-                    $"Are you sure you want to delete '{med.Name}' (ID: {med.MedicineId})?\nThis action cannot be undone.",
+                    $"Are you sure you want to delete '{med.Name}' (ID: {med.MedicineId})?",
                     "Confirm Deletion",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning);
 
                 if (confirm == DialogResult.Yes)
                 {
+                    _historyStack.Push(new InventoryAction
+                    {
+                        ActionType = InventoryActionType.Delete,
+                        BeforeSnapshot = med.Clone(),
+                        Description = $"Deleted {med.Name} ({med.MedicineId})"
+                    });
                     _medicineRepository.Delete(med.MedicineId);
                     RefreshData();
                 }
@@ -585,7 +703,7 @@ namespace PharmacyApp.Presentation
         private void MenuHelpAbout_Click(object? sender, EventArgs e)
         {
             MessageBox.Show(
-                "Pharmacy Management System (PMS)\nWindows Programming I (ICT-D-415)\nAssignment 1 Prototype\n\nFeatures Event-Driven Architecture, Keyboard Accelerators, and Live Filtering.",
+                "Pharmacy Management System (PMS)\nWindows Programming I (ICT-D-415) — Assignment 2\n\nIntegrates Event-Driven WinForms, GDI+ Charts, Data Structures (List, Dictionary, Queue, Stack), JSON Persistence, Upgraded Controls, Clipboard & Drag-and-Drop.",
                 "About PMS",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
