@@ -25,6 +25,7 @@ namespace PharmacyApp.Presentation
         private readonly ISaleRepository _saleRepository;
         private readonly IPrescriptionRepository _prescriptionRepository;
         private readonly IPrescriptionDispenseQueue _dispenseQueue;
+        private readonly IInventoryHistoryStack _historyStack;
         private readonly IDataStorageService _storageService;
         private readonly string _dataFilePath;
 
@@ -39,6 +40,7 @@ namespace PharmacyApp.Presentation
             _saleRepository = new InMemorySaleRepository();
             _prescriptionRepository = new InMemoryPrescriptionRepository();
             _dispenseQueue = new PrescriptionDispenseQueue();
+            _historyStack = new InventoryHistoryStack();
             _storageService = new JsonDataStorageService();
             _dataFilePath = string.IsNullOrWhiteSpace(dataFilePath)
                 ? Path.Combine(AppContext.BaseDirectory, "Data", "pharmacy_data.json")
@@ -335,6 +337,62 @@ namespace PharmacyApp.Presentation
                 MenuFilterShowAll_Click(sender, e);
                 e.Handled = true;
             }
+            // Ctrl+C -> Copy Selected Medicine (when not typing in search box)
+            else if (e.Control && e.KeyCode == Keys.C && !txtSearch.Focused)
+            {
+                CopySelectedMedicine();
+                e.Handled = true;
+            }
+            // Ctrl+X -> Cut Selected Medicine (when not typing in search box)
+            else if (e.Control && e.KeyCode == Keys.X && !txtSearch.Focused)
+            {
+                CutSelectedMedicine();
+                e.Handled = true;
+            }
+            // Ctrl+V -> Paste Medicine from Clipboard (when not typing in search box)
+            else if (e.Control && e.KeyCode == Keys.V && !txtSearch.Focused)
+            {
+                PasteMedicine();
+                e.Handled = true;
+            }
+        }
+
+        private void CopySelectedMedicine()
+        {
+            if (dgvMedicines.CurrentRow?.DataBoundItem is not Medicine med) return;
+            MedicineClipboardHelper.Copy(med);
+            lblStatus.Text = $"Copied '{med.Name}' to clipboard";
+        }
+
+        private void CutSelectedMedicine()
+        {
+            if (dgvMedicines.CurrentRow?.DataBoundItem is not Medicine med) return;
+            MedicineClipboardHelper.Copy(med);
+            _historyStack.Push(new InventoryAction
+            {
+                ActionType = InventoryActionType.Delete,
+                BeforeSnapshot = med.Clone(),
+                Description = $"Cut {med.Name} ({med.MedicineId})"
+            });
+            _medicineRepository.Delete(med.MedicineId);
+            RefreshData();
+            lblStatus.Text = $"Cut '{med.Name}' to clipboard";
+        }
+
+        private void PasteMedicine()
+        {
+            var med = MedicineClipboardHelper.Read();
+            if (med is null) return;
+
+            _medicineRepository.Add(med);
+            _historyStack.Push(new InventoryAction
+            {
+                ActionType = InventoryActionType.Add,
+                AfterSnapshot = med.Clone(),
+                Description = $"Pasted {med.Name} ({med.MedicineId})"
+            });
+            RefreshData();
+            lblStatus.Text = $"Pasted '{med.Name}' as {med.MedicineId}";
         }
 
         private void BtnRefresh_Click(object? sender, EventArgs e)
