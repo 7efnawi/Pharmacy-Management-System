@@ -27,7 +27,7 @@ namespace PharmacyApp.Presentation.Forms
                 nudPrice.Value       = Math.Clamp(existing.Price, nudPrice.Minimum, nudPrice.Maximum);
                 nudStock.Value       = Math.Clamp(existing.StockQuantity, nudStock.Minimum, nudStock.Maximum);
                 nudMinStock.Value    = Math.Clamp(existing.MinStockLevel, nudMinStock.Minimum, nudMinStock.Maximum);
-                dtpExpiry.Value      = existing.ExpiryDate > DateTime.Today ? existing.ExpiryDate : DateTime.Today.AddMonths(1);
+                dtpExpiry.Value      = existing.ExpiryDate.Date >= dtpExpiry.MinDate.Date ? existing.ExpiryDate : dtpExpiry.MinDate;
                 cboUnit.Text         = existing.Unit;
             }
             else

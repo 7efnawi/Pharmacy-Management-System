@@ -24,6 +24,10 @@ namespace PharmacyApp.Domain.Repositories
                     prescription.PrescriptionId = GenerateNextId();
                 }
 
+                if (_byId.TryGetValue(prescription.PrescriptionId, out var existing))
+                {
+                    _prescriptions.Remove(existing);
+                }
                 _prescriptions.Add(prescription);
                 _byId[prescription.PrescriptionId] = prescription;
             }
@@ -62,6 +66,10 @@ namespace PharmacyApp.Domain.Repositories
                     if (string.IsNullOrWhiteSpace(rx.PrescriptionId))
                     {
                         rx.PrescriptionId = GenerateNextId();
+                    }
+                    if (_byId.TryGetValue(rx.PrescriptionId, out var existing))
+                    {
+                        _prescriptions.Remove(existing);
                     }
                     _prescriptions.Add(rx);
                     _byId[rx.PrescriptionId] = rx;

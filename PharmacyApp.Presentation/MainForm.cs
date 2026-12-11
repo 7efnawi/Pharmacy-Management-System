@@ -181,7 +181,9 @@ namespace PharmacyApp.Presentation
             menuViewFilterExpiring.Checked = (_currentFilter == FilterMode.Expiring);
             menuViewFilterAll.Checked = (_currentFilter == FilterMode.All);
 
-            // Update command enabled/disabled states based on selection
+            RefreshQueueAndSalesViews();
+
+            // Update command enabled/disabled states after grid and queue refresh
             UpdateCommandStates();
 
             if (lowStockCount > 0 || expiringCount > 0)
@@ -194,8 +196,6 @@ namespace PharmacyApp.Presentation
                 lblAlertSummary.Text = "✅ All stock levels normal";
                 lblAlertSummary.ForeColor = Color.DarkGreen;
             }
-
-            RefreshQueueAndSalesViews();
         }
 
         private void RefreshQueueAndSalesViews()
@@ -217,7 +217,6 @@ namespace PharmacyApp.Presentation
 
             lblQueueCount.Text = $"Pending in FIFO Queue: {pending.Count}";
             tabQueue.Text = $"⏳ Dispensing Queue ({pending.Count})";
-            btnDispenseNext.Enabled = pending.Count > 0;
 
             var sales = _saleRepository.GetAll().OrderByDescending(s => s.SaleDate).ToList();
             dgvSales.DataSource = sales;
@@ -229,13 +228,17 @@ namespace PharmacyApp.Presentation
             var next = _dispenseQueue.Peek();
             if (next is null) return;
 
-            foreach (var item in next.Items)
+            var requiredByMedicine = next.Items
+                .GroupBy(i => i.MedicineId, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new { MedicineId = g.Key, Name = g.First().MedicineName, TotalQty = g.Sum(x => x.Quantity) });
+
+            foreach (var req in requiredByMedicine)
             {
-                var med = _medicineRepository.GetById(item.MedicineId);
-                if (med is null || med.StockQuantity < item.Quantity)
+                var med = _medicineRepository.GetById(req.MedicineId);
+                if (med is null || med.StockQuantity < req.TotalQty)
                 {
                     MessageBox.Show(
-                        $"Cannot dispense {next.PrescriptionId}: insufficient stock for '{item.MedicineName}'.",
+                        $"Cannot dispense {next.PrescriptionId}: insufficient stock for '{req.Name}'.",
                         "Dispense Blocked",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
@@ -272,9 +275,15 @@ namespace PharmacyApp.Presentation
             UpdateCommandStates();
         }
 
+        private void TabWorkspace_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            UpdateCommandStates();
+        }
+
         private void UpdateCommandStates()
         {
-            bool hasSelection = dgvMedicines.CurrentRow != null && dgvMedicines.CurrentRow.Index >= 0;
+            bool onInventoryTab = tabWorkspace.SelectedTab == tabInventory;
+            bool hasSelection = onInventoryTab && dgvMedicines.CurrentRow != null && dgvMedicines.CurrentRow.Index >= 0;
             menuEditMedicine.Enabled = hasSelection;
             menuEditDelete.Enabled = hasSelection;
             menuEditCopy.Enabled = hasSelection;
@@ -337,14 +346,14 @@ namespace PharmacyApp.Presentation
                 BtnRefresh_Click(sender, e);
                 e.Handled = true;
             }
-            // F2 -> Edit Selected
-            else if (e.KeyCode == Keys.F2)
+            // F2 -> Edit Selected (Inventory tab only)
+            else if (e.KeyCode == Keys.F2 && tabWorkspace.SelectedTab == tabInventory)
             {
                 MenuEditMedicine_Click(sender, e);
                 e.Handled = true;
             }
-            // Delete -> Delete Selected (when not inside search textbox)
-            else if (e.KeyCode == Keys.Delete && !txtSearch.Focused)
+            // Delete -> Delete Selected (Inventory tab & not inside search textbox)
+            else if (e.KeyCode == Keys.Delete && tabWorkspace.SelectedTab == tabInventory && !txtSearch.Focused)
             {
                 MenuEditDelete_Click(sender, e);
                 e.Handled = true;
@@ -367,20 +376,20 @@ namespace PharmacyApp.Presentation
                 MenuFilterShowAll_Click(sender, e);
                 e.Handled = true;
             }
-            // Ctrl+C -> Copy Selected Medicine (when not typing in search box)
-            else if (e.Control && e.KeyCode == Keys.C && !txtSearch.Focused)
+            // Ctrl+C -> Copy Selected Medicine (Inventory tab & not typing in search box)
+            else if (e.Control && e.KeyCode == Keys.C && tabWorkspace.SelectedTab == tabInventory && !txtSearch.Focused)
             {
                 CopySelectedMedicine();
                 e.Handled = true;
             }
-            // Ctrl+X -> Cut Selected Medicine (when not typing in search box)
-            else if (e.Control && e.KeyCode == Keys.X && !txtSearch.Focused)
+            // Ctrl+X -> Cut Selected Medicine (Inventory tab & not typing in search box)
+            else if (e.Control && e.KeyCode == Keys.X && tabWorkspace.SelectedTab == tabInventory && !txtSearch.Focused)
             {
                 CutSelectedMedicine();
                 e.Handled = true;
             }
-            // Ctrl+V -> Paste Medicine from Clipboard (when not typing in search box)
-            else if (e.Control && e.KeyCode == Keys.V && !txtSearch.Focused)
+            // Ctrl+V -> Paste Medicine from Clipboard (Inventory tab & not typing in search box)
+            else if (e.Control && e.KeyCode == Keys.V && tabWorkspace.SelectedTab == tabInventory && !txtSearch.Focused)
             {
                 PasteMedicine();
                 e.Handled = true;
@@ -445,7 +454,11 @@ namespace PharmacyApp.Presentation
         private void PasteMedicine()
         {
             var med = MedicineClipboardHelper.Read();
-            if (med is null) return;
+            if (med is null)
+            {
+                lblStatus.Text = "Clipboard does not contain a Medicine record";
+                return;
+            }
 
             _medicineRepository.Add(med);
             _historyStack.Push(new InventoryAction
@@ -545,11 +558,14 @@ namespace PharmacyApp.Presentation
 
         private void MenuFileSaveData_Click(object? sender, EventArgs e)
         {
+            var initialDir = Path.GetDirectoryName(_dataFilePath) ?? AppContext.BaseDirectory;
+            Directory.CreateDirectory(initialDir);
+
             using var sfd = new SaveFileDialog
             {
                 Filter = "JSON Data Files (*.json)|*.json|All Files (*.*)|*.*",
                 FileName = Path.GetFileName(_dataFilePath),
-                InitialDirectory = Path.GetDirectoryName(_dataFilePath) ?? AppContext.BaseDirectory,
+                InitialDirectory = initialDir,
                 Title = "Save Pharmacy Data Snapshot"
             };
 
@@ -569,10 +585,11 @@ namespace PharmacyApp.Presentation
 
         private void MenuFileLoadData_Click(object? sender, EventArgs e)
         {
+            var dataDir = Path.GetDirectoryName(_dataFilePath);
             using var ofd = new OpenFileDialog
             {
                 Filter = "JSON Data Files (*.json)|*.json|All Files (*.*)|*.*",
-                InitialDirectory = Path.GetDirectoryName(_dataFilePath) ?? AppContext.BaseDirectory,
+                InitialDirectory = !string.IsNullOrEmpty(dataDir) && Directory.Exists(dataDir) ? dataDir : AppContext.BaseDirectory,
                 Title = "Load Pharmacy Data Snapshot"
             };
 

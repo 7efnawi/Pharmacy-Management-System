@@ -722,6 +722,7 @@ namespace PharmacyApp.Presentation
             this.tabWorkspace.Controls.Add(this.tabInventory);
             this.tabWorkspace.Controls.Add(this.tabQueue);
             this.tabWorkspace.Controls.Add(this.tabSales);
+            this.tabWorkspace.SelectedIndexChanged += new System.EventHandler(this.TabWorkspace_SelectedIndexChanged);
 
             this.toolTipMain.SetToolTip(this.txtSearch, "Type medicine name, category, or ID to filter live");
             this.toolTipMain.SetToolTip(this.btnDispenseNext, "Dequeue oldest prescription (FIFO) and deduct inventory");

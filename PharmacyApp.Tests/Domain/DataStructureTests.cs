@@ -246,5 +246,25 @@ namespace PharmacyApp.Tests.Domain
             Assert.AreEqual(0, stack.Count);
             Assert.IsFalse(stack.CanUndo);
         }
+
+        [TestMethod]
+        public void Repositories_DuplicateIdOnAddOrLoadAll_DoesNotDuplicateInBackingList()
+        {
+            var medRepo = new InMemoryMedicineRepository();
+            medRepo.Add(new Medicine { MedicineId = "MED-001", Name = "Original" });
+            medRepo.Add(new Medicine { MedicineId = "MED-001", Name = "Replaced" });
+
+            Assert.HasCount(1, medRepo.GetAll().ToList());
+            Assert.AreEqual("Replaced", medRepo.GetById("MED-001")?.Name);
+
+            medRepo.LoadAll(new[]
+            {
+                new Medicine { MedicineId = "MED-010", Name = "First" },
+                new Medicine { MedicineId = "MED-010", Name = "Latest" }
+            });
+
+            Assert.HasCount(1, medRepo.GetAll().ToList());
+            Assert.AreEqual("Latest", medRepo.GetById("MED-010")?.Name);
+        }
     }
 }

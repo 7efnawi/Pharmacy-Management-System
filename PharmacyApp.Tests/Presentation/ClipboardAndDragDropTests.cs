@@ -135,5 +135,26 @@ namespace PharmacyApp.Tests.Presentation
                 if (File.Exists(tempTxt)) File.Delete(tempTxt);
             }
         }
+
+        [TestMethod]
+        public void MedicineForm_EditMedicineExpiringLaterToday_DoesNotThrowOutOfRange()
+        {
+            var repo = new InMemoryMedicineRepository();
+            var expiringToday = new Medicine
+            {
+                MedicineId = "MED-001",
+                Name = "TodayExp",
+                Category = "Analgesic",
+                Price = 10m,
+                StockQuantity = 5,
+                MinStockLevel = 2,
+                ExpiryDate = DateTime.Today.AddHours(18), // > DateTime.Today, but < Today.AddDays(1) MinDate
+                Unit = "Box"
+            };
+            repo.Add(expiringToday);
+
+            using var form = new MedicineForm(repo, expiringToday);
+            Assert.AreEqual("Edit Medicine", form.Text);
+        }
     }
 }

@@ -83,6 +83,7 @@ namespace PharmacyApp.Presentation.Forms
             dgvAvailable.SelectionChanged += new EventHandler(this.DgvAvailable_SelectionChanged);
             dgvAvailable.MouseDown += new MouseEventHandler(this.DgvAvailable_MouseDown);
             dgvAvailable.MouseMove += new MouseEventHandler(this.DgvAvailable_MouseMove);
+            dgvAvailable.MouseUp += new MouseEventHandler(this.DgvAvailable_MouseUp);
 
             lblQuantity = new Label
             {

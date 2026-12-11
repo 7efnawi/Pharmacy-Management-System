@@ -16,6 +16,7 @@ namespace PharmacyApp.Presentation.Forms
         private readonly ISaleRepository _saleRepo;
         private readonly List<SaleItem> _cartItems = new();
         private Point _dragStartPoint = Point.Empty;
+        private Medicine? _draggedMedicine;
 
         public SaleForm(IMedicineRepository medicineRepo, ISaleRepository saleRepo)
         {
@@ -131,6 +132,12 @@ namespace PharmacyApp.Presentation.Forms
             if (hit.RowIndex >= 0)
             {
                 _dragStartPoint = e.Location;
+                _draggedMedicine = dgvAvailable.Rows[hit.RowIndex].DataBoundItem as Medicine;
+            }
+            else
+            {
+                _dragStartPoint = Point.Empty;
+                _draggedMedicine = null;
             }
         }
 
@@ -144,11 +151,18 @@ namespace PharmacyApp.Presentation.Forms
                 SystemInformation.DragSize.Width,
                 SystemInformation.DragSize.Height);
 
-            if (!dragBox.Contains(e.Location) && dgvAvailable.CurrentRow?.DataBoundItem is Medicine med)
+            if (!dragBox.Contains(e.Location) && _draggedMedicine is Medicine med)
             {
                 _dragStartPoint = Point.Empty;
+                _draggedMedicine = null;
                 dgvAvailable.DoDragDrop(med, DragDropEffects.Copy);
             }
+        }
+
+        private void DgvAvailable_MouseUp(object? sender, MouseEventArgs e)
+        {
+            _dragStartPoint = Point.Empty;
+            _draggedMedicine = null;
         }
 
         private void DgvCart_DragEnter(object? sender, DragEventArgs e)
@@ -194,6 +208,7 @@ namespace PharmacyApp.Presentation.Forms
         private void BtnCheckout_Click(object? sender, EventArgs e)
         {
             lblError.Visible = false;
+            errorProvider1.Clear();
 
             if (_cartItems.Count == 0)
             {

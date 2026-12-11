@@ -4,7 +4,7 @@
 
 [![.NET Version](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Windows Forms](https://img.shields.io/badge/Windows-Forms-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/)
-[![Test Suite](https://img.shields.io/badge/Tests-57%2F57%20Passed%20(100%25)-success?style=for-the-badge&logo=checkmarx&logoColor=white)](PharmacyApp.Tests/)
+[![Test Suite](https://img.shields.io/badge/Tests-59%2F59%20Passed%20(100%25)-success?style=for-the-badge&logo=checkmarx&logoColor=white)](PharmacyApp.Tests/)
 [![Build Status](https://img.shields.io/badge/Build-0%20Warnings%20%7C%200%20Errors-brightgreen?style=for-the-badge&logo=visualstudio&logoColor=white)](PharmacyApp.sln)
 [![Architecture](https://img.shields.io/badge/Architecture-Clean%20Layered-blueviolet?style=for-the-badge)](PharmacyApp.Domain/)
 [![License](https://img.shields.io/badge/License-MIT-amber?style=for-the-badge)](LICENSE)
