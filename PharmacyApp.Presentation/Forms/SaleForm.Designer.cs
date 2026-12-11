@@ -81,6 +81,8 @@ namespace PharmacyApp.Presentation.Forms
                 TabIndex = 1
             };
             dgvAvailable.SelectionChanged += new EventHandler(this.DgvAvailable_SelectionChanged);
+            dgvAvailable.MouseDown += new MouseEventHandler(this.DgvAvailable_MouseDown);
+            dgvAvailable.MouseMove += new MouseEventHandler(this.DgvAvailable_MouseMove);
 
             lblQuantity = new Label
             {
@@ -129,6 +131,7 @@ namespace PharmacyApp.Presentation.Forms
                 Location = new Point(12, 26),
                 Size = new Size(370, 220),
                 Font = new Font("Segoe UI", 9F),
+                AllowDrop = true,
                 ReadOnly = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -137,6 +140,8 @@ namespace PharmacyApp.Presentation.Forms
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 TabIndex = 4
             };
+            dgvCart.DragEnter += new DragEventHandler(this.DgvCart_DragEnter);
+            dgvCart.DragDrop += new DragEventHandler(this.DgvCart_DragDrop);
 
             btnRemoveFromCart = new Button
             {

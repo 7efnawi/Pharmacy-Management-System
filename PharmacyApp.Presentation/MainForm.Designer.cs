@@ -642,11 +642,14 @@ namespace PharmacyApp.Presentation
             this.MainMenuStrip = this.menuStripMain;
             this.KeyPreview = true;
             this.Name = "MainForm";
+            this.AllowDrop = true;
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Text = "Pharmacy Management System — Windows Programming I";
             this.Load += new System.EventHandler(this.MainForm_Load);
             this.FormClosing += new FormClosingEventHandler(this.MainForm_FormClosing);
             this.KeyDown += new KeyEventHandler(this.MainForm_KeyDown);
+            this.DragEnter += new DragEventHandler(this.MainForm_DragEnter);
+            this.DragDrop += new DragEventHandler(this.MainForm_DragDrop);
 
             this.menuStripMain.ResumeLayout(false);
             this.menuStripMain.PerformLayout();

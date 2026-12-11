@@ -15,6 +15,7 @@ namespace PharmacyApp.Presentation.Forms
         private readonly IMedicineRepository _medicineRepo;
         private readonly ISaleRepository _saleRepo;
         private readonly List<SaleItem> _cartItems = new();
+        private Point _dragStartPoint = Point.Empty;
 
         public SaleForm(IMedicineRepository medicineRepo, ISaleRepository saleRepo)
         {
@@ -77,18 +78,29 @@ namespace PharmacyApp.Presentation.Forms
                 return;
             }
 
+            if (TryAddMedicineToCart(med, (int)nudQuantity.Value))
+            {
+                nudQuantity.Value = 1;
+            }
+        }
+
+        public bool TryAddMedicineToCart(Medicine med, int qty)
+        {
+            if (med is null) return false;
+
+            lblError.Visible = false;
+            errorProvider1.Clear();
+
             int alreadyInCart = _cartItems
                 .Where(i => i.MedicineId == med.MedicineId)
                 .Sum(i => i.Quantity);
 
             int remainingStock = med.StockQuantity - alreadyInCart;
-            int qty = (int)nudQuantity.Value;
-
             var (ok, err) = InputValidator.ValidateSaleQuantity(qty.ToString(), remainingStock);
             if (!ok)
             {
                 ShowFieldError(nudQuantity, err);
-                return;
+                return false;
             }
 
             var existingCartItem = _cartItems.FirstOrDefault(i => i.MedicineId == med.MedicineId);
@@ -107,8 +119,52 @@ namespace PharmacyApp.Presentation.Forms
                 });
             }
 
-            nudQuantity.Value = 1;
             UpdateCartView();
+            return true;
+        }
+
+        private void DgvAvailable_MouseDown(object? sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+
+            var hit = dgvAvailable.HitTest(e.X, e.Y);
+            if (hit.RowIndex >= 0)
+            {
+                _dragStartPoint = e.Location;
+            }
+        }
+
+        private void DgvAvailable_MouseMove(object? sender, MouseEventArgs e)
+        {
+            if ((e.Button & MouseButtons.Left) != MouseButtons.Left || _dragStartPoint == Point.Empty) return;
+
+            var dragBox = new Rectangle(
+                _dragStartPoint.X - SystemInformation.DragSize.Width / 2,
+                _dragStartPoint.Y - SystemInformation.DragSize.Height / 2,
+                SystemInformation.DragSize.Width,
+                SystemInformation.DragSize.Height);
+
+            if (!dragBox.Contains(e.Location) && dgvAvailable.CurrentRow?.DataBoundItem is Medicine med)
+            {
+                _dragStartPoint = Point.Empty;
+                dgvAvailable.DoDragDrop(med, DragDropEffects.Copy);
+            }
+        }
+
+        private void DgvCart_DragEnter(object? sender, DragEventArgs e)
+        {
+            e.Effect = e.Data?.GetDataPresent(typeof(Medicine)) == true
+                ? DragDropEffects.Copy
+                : DragDropEffects.None;
+        }
+
+        private void DgvCart_DragDrop(object? sender, DragEventArgs e)
+        {
+            if (e.Data?.GetData(typeof(Medicine)) is Medicine med &&
+                TryAddMedicineToCart(med, (int)nudQuantity.Value))
+            {
+                nudQuantity.Value = 1;
+            }
         }
 
         private void BtnRemoveFromCart_Click(object? sender, EventArgs e)

@@ -60,11 +60,7 @@ namespace PharmacyApp.Presentation
 
             try
             {
-                var snapshot = _storageService.Load(_dataFilePath);
-                _medicineRepository.LoadAll(snapshot.Medicines);
-                _saleRepository.LoadAll(snapshot.Sales);
-                _prescriptionRepository.LoadAll(snapshot.Prescriptions);
-                _dispenseQueue.LoadAll(snapshot.PendingQueue);
+                ApplySnapshot(_storageService.Load(_dataFilePath));
             }
             catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -74,6 +70,15 @@ namespace PharmacyApp.Presentation
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
+        }
+
+        private void ApplySnapshot(PharmacyDataSnapshot snapshot)
+        {
+            _medicineRepository.LoadAll(snapshot.Medicines);
+            _saleRepository.LoadAll(snapshot.Sales);
+            _prescriptionRepository.LoadAll(snapshot.Prescriptions);
+            _dispenseQueue.LoadAll(snapshot.PendingQueue);
+            _historyStack.Clear();
         }
 
         private PharmacyDataSnapshot BuildSnapshot() => new()
@@ -393,6 +398,66 @@ namespace PharmacyApp.Presentation
             });
             RefreshData();
             lblStatus.Text = $"Pasted '{med.Name}' as {med.MedicineId}";
+        }
+
+        public static bool TryGetDroppedJsonFile(IDataObject? data, out string? filePath)
+        {
+            filePath = null;
+            if (data is null || !data.GetDataPresent(DataFormats.FileDrop))
+            {
+                return false;
+            }
+
+            if (data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0)
+            {
+                return false;
+            }
+
+            var candidate = files[0];
+            if (string.IsNullOrWhiteSpace(candidate) ||
+                !File.Exists(candidate) ||
+                !string.Equals(Path.GetExtension(candidate), ".json", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            filePath = candidate;
+            return true;
+        }
+
+        private void MainForm_DragEnter(object? sender, DragEventArgs e)
+        {
+            e.Effect = TryGetDroppedJsonFile(e.Data, out _)
+                ? DragDropEffects.Copy
+                : DragDropEffects.None;
+        }
+
+        private void MainForm_DragDrop(object? sender, DragEventArgs e)
+        {
+            if (!TryGetDroppedJsonFile(e.Data, out var droppedPath) || droppedPath is null) return;
+
+            var confirm = MessageBox.Show(
+                $"Load pharmacy snapshot from:\n{droppedPath}?\n\nCurrent in-memory data will be replaced.",
+                "Import JSON Data",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes) return;
+
+            try
+            {
+                ApplySnapshot(_storageService.Load(droppedPath));
+                RefreshData();
+                lblStatus.Text = $"Imported snapshot from {Path.GetFileName(droppedPath)}";
+            }
+            catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(
+                    $"Could not import JSON file:\n{ex.Message}",
+                    "Import Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         private void BtnRefresh_Click(object? sender, EventArgs e)
