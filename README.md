@@ -4,7 +4,7 @@
 
 [![.NET Version](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Windows Forms](https://img.shields.io/badge/Windows-Forms-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/)
-[![Test Suite](https://img.shields.io/badge/Tests-33%2F33%20Passed%20(100%25)-success?style=for-the-badge&logo=checkmarx&logoColor=white)](PharmacyApp.Tests/)
+[![Test Suite](https://img.shields.io/badge/Tests-57%2F57%20Passed%20(100%25)-success?style=for-the-badge&logo=checkmarx&logoColor=white)](PharmacyApp.Tests/)
 [![Build Status](https://img.shields.io/badge/Build-0%20Warnings%20%7C%200%20Errors-brightgreen?style=for-the-badge&logo=visualstudio&logoColor=white)](PharmacyApp.sln)
 [![Architecture](https://img.shields.io/badge/Architecture-Clean%20Layered-blueviolet?style=for-the-badge)](PharmacyApp.Domain/)
 [![License](https://img.shields.io/badge/License-MIT-amber?style=for-the-badge)](LICENSE)
@@ -307,6 +307,11 @@ The project includes four comprehensive academic research reports stored in the 
 | **M3** | Merit | Design Justification of Menus, Toolbars, Shortcuts & Command Patterns | [Task3_Menus_Commands_Resources_Report.md](docs/reports/Task3_Menus_Commands_Resources_Report.md) |
 | **D1** | Distinction | Usability Evaluation (SUS Score: 88.5/100) & 3 Proposed Redesigns | [Task4_Integration_Evaluation_Report.md](docs/reports/Task4_Integration_Evaluation_Report.md) |
 | **D2** | Distinction | Critical Integration Evaluation & 5 Course Topics Synthesis | [Task4_Integration_Evaluation_Report.md](docs/reports/Task4_Integration_Evaluation_Report.md) |
+| **P9 / M2** | Merit | Data Structures (`List`, `Dictionary`, `Queue`, `Stack`) & Analysis | [Assignment2_Task1_DataStructures_Report.md](docs/reports/Assignment2_Task1_DataStructures_Report.md) |
+| **P10 / M2** | Merit | JSON File Handling, Persistence Across Restart & Error Recovery | [Assignment2_Task2_FileHandling_Report.md](docs/reports/Assignment2_Task2_FileHandling_Report.md) |
+| **P11 / M3** | Merit | Windows Controls Review & Upgrade (`NumericUpDown`, `ErrorProvider`, `TabControl`, `ListView`) | [Assignment2_Task3_WindowsControls_Report.md](docs/reports/Assignment2_Task3_WindowsControls_Report.md) |
+| **P12 / M4** | Merit | Dual-Format Clipboard (`Copy`/`Cut`/`Paste`) & Drag-and-Drop Interactions | [Assignment2_Task4_Clipboard_DragDrop_Report.md](docs/reports/Assignment2_Task4_Clipboard_DragDrop_Report.md) |
+| **P13 / D2** | Distinction | Integrated 9-Topic System Verification & Critical Evaluation | [Assignment2_Task5_Integration_Evaluation_Report.md](docs/reports/Assignment2_Task5_Integration_Evaluation_Report.md) |
 
 ---
 
