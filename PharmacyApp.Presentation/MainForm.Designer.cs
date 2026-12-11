@@ -52,17 +52,27 @@ namespace PharmacyApp.Presentation
         private ToolStripMenuItem menuContextNew;
         private ToolStripMenuItem menuContextRefresh;
 
-        // Search, Grid, Chart & Status
+        // Workspace TabControl, SplitContainer, Grids, Chart & Queue ListView
         private Panel panelSearch;
         private Label lblSearch;
         private TextBox txtSearch;
+        private TabControl tabWorkspace;
+        private TabPage tabInventory;
+        private TabPage tabQueue;
+        private TabPage tabSales;
+        private SplitContainer splitInventory;
         private DataGridView dgvMedicines;
+        private StockChartControl stockChart;
+        private Panel panelQueueActions;
+        private Button btnDispenseNext;
+        private Label lblQueueCount;
+        private ListView lvQueue;
+        private DataGridView dgvSales;
+        private ToolTip toolTipMain;
         private StatusStrip statusStripMain;
         private ToolStripStatusLabel lblStatus;
         private ToolStripStatusLabel lblFilterState;
         private ToolStripStatusLabel lblAlertSummary;
-        private TableLayoutPanel tableLayoutMain;
-        private StockChartControl stockChart;
 
         protected override void Dispose(bool disposing)
         {
@@ -120,13 +130,27 @@ namespace PharmacyApp.Presentation
             this.panelSearch = new Panel();
             this.lblSearch = new Label();
             this.txtSearch = new TextBox();
+            this.tabWorkspace = new TabControl();
+            this.tabInventory = new TabPage();
+            this.tabQueue = new TabPage();
+            this.tabSales = new TabPage();
+            this.splitInventory = new SplitContainer();
             this.dgvMedicines = new DataGridView();
+            this.stockChart = new StockChartControl();
+            this.panelQueueActions = new Panel();
+            this.btnDispenseNext = new Button();
+            this.lblQueueCount = new Label();
+            this.lvQueue = new ListView();
+            this.dgvSales = new DataGridView();
+            this.toolTipMain = new ToolTip(this.components);
             this.statusStripMain = new StatusStrip();
             this.lblStatus = new ToolStripStatusLabel();
             this.lblFilterState = new ToolStripStatusLabel();
             this.lblAlertSummary = new ToolStripStatusLabel();
-            this.tableLayoutMain = new TableLayoutPanel();
-            this.stockChart = new StockChartControl();
+
+            ((System.ComponentModel.ISupportInitialize)(this.splitInventory)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvMedicines)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvSales)).BeginInit();
 
             // 
             // menuStripMain
@@ -464,6 +488,7 @@ namespace PharmacyApp.Presentation
             // dgvMedicines
             // 
             this.dgvMedicines.Dock = DockStyle.Fill;
+            this.dgvMedicines.AutoGenerateColumns = false;
             this.dgvMedicines.ReadOnly = true;
             this.dgvMedicines.AllowUserToAddRows = false;
             this.dgvMedicines.AllowUserToDeleteRows = false;
@@ -482,17 +507,90 @@ namespace PharmacyApp.Presentation
             this.stockChart.BorderStyle = BorderStyle.FixedSingle;
 
             // 
-            // tableLayoutMain — 2 rows: chart (180px fixed) + grid (fills rest)
+            // splitInventory — resizable chart (top) + grid (bottom)
             // 
-            this.tableLayoutMain.Dock = DockStyle.Fill;
-            this.tableLayoutMain.ColumnCount = 1;
-            this.tableLayoutMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            this.tableLayoutMain.RowCount = 2;
-            this.tableLayoutMain.RowStyles.Add(new RowStyle(SizeType.Absolute, 180F));  // chart
-            this.tableLayoutMain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // grid
-            this.tableLayoutMain.Controls.Add(this.stockChart, 0, 0);
-            this.tableLayoutMain.Controls.Add(this.dgvMedicines, 0, 1);
-            this.tableLayoutMain.TabIndex = 5;
+            this.splitInventory.Dock = DockStyle.Fill;
+            this.splitInventory.Orientation = Orientation.Horizontal;
+            this.splitInventory.SplitterDistance = 190;
+            this.splitInventory.Panel1MinSize = 120;
+            this.splitInventory.Panel2MinSize = 150;
+            this.splitInventory.Panel1.Controls.Add(this.stockChart);
+            this.splitInventory.Panel2.Controls.Add(this.dgvMedicines);
+
+            // 
+            // tabInventory
+            // 
+            this.tabInventory.Text = "📦 Inventory & Stock Chart";
+            this.tabInventory.Padding = new Padding(4);
+            this.tabInventory.Controls.Add(this.splitInventory);
+
+            // 
+            // lvQueue & panelQueueActions
+            // 
+            this.btnDispenseNext.Text = "✔ Dispense Next (FIFO)";
+            this.btnDispenseNext.Location = new Point(10, 8);
+            this.btnDispenseNext.Size = new Size(175, 28);
+            this.btnDispenseNext.BackColor = Color.SeaGreen;
+            this.btnDispenseNext.ForeColor = Color.White;
+            this.btnDispenseNext.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.btnDispenseNext.Click += new System.EventHandler(this.BtnDispenseNext_Click);
+
+            this.lblQueueCount.Location = new Point(200, 13);
+            this.lblQueueCount.Size = new Size(300, 20);
+            this.lblQueueCount.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            this.lblQueueCount.Text = "Pending in FIFO Queue: 0";
+
+            this.panelQueueActions.Dock = DockStyle.Top;
+            this.panelQueueActions.Height = 44;
+            this.panelQueueActions.Controls.Add(this.btnDispenseNext);
+            this.panelQueueActions.Controls.Add(this.lblQueueCount);
+
+            this.lvQueue.Dock = DockStyle.Fill;
+            this.lvQueue.View = View.Details;
+            this.lvQueue.FullRowSelect = true;
+            this.lvQueue.GridLines = true;
+            this.lvQueue.Columns.Add("Ref ID", 90);
+            this.lvQueue.Columns.Add("Patient Name", 190);
+            this.lvQueue.Columns.Add("Doctor Name", 190);
+            this.lvQueue.Columns.Add("Date", 110);
+            this.lvQueue.Columns.Add("Items", 70);
+            this.lvQueue.Columns.Add("Notes", 280);
+
+            // 
+            // tabQueue
+            // 
+            this.tabQueue.Text = "⏳ Dispensing Queue (0)";
+            this.tabQueue.Padding = new Padding(4);
+            this.tabQueue.Controls.Add(this.lvQueue);
+            this.tabQueue.Controls.Add(this.panelQueueActions);
+
+            // 
+            // dgvSales & tabSales
+            // 
+            this.dgvSales.Dock = DockStyle.Fill;
+            this.dgvSales.AutoGenerateColumns = false;
+            this.dgvSales.ReadOnly = true;
+            this.dgvSales.AllowUserToAddRows = false;
+            this.dgvSales.AllowUserToDeleteRows = false;
+            this.dgvSales.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            this.dgvSales.MultiSelect = false;
+            this.dgvSales.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+            this.tabSales.Text = "🧾 Sales History (0)";
+            this.tabSales.Padding = new Padding(4);
+            this.tabSales.Controls.Add(this.dgvSales);
+
+            // 
+            // tabWorkspace
+            // 
+            this.tabWorkspace.Dock = DockStyle.Fill;
+            this.tabWorkspace.TabIndex = 5;
+            this.tabWorkspace.Controls.Add(this.tabInventory);
+            this.tabWorkspace.Controls.Add(this.tabQueue);
+            this.tabWorkspace.Controls.Add(this.tabSales);
+
+            this.toolTipMain.SetToolTip(this.txtSearch, "Type medicine name, category, or ID to filter live");
+            this.toolTipMain.SetToolTip(this.btnDispenseNext, "Dequeue oldest prescription (FIFO) and deduct inventory");
 
             // 
             // statusStripMain
@@ -535,8 +633,8 @@ namespace PharmacyApp.Presentation
             // 
             this.AutoScaleDimensions = new SizeF(7F, 15F);
             this.AutoScaleMode = AutoScaleMode.Font;
-            this.ClientSize = new Size(1020, 600);
-            this.Controls.Add(this.tableLayoutMain);
+            this.ClientSize = new Size(1020, 620);
+            this.Controls.Add(this.tabWorkspace);
             this.Controls.Add(this.panelSearch);
             this.Controls.Add(this.toolStripMain);
             this.Controls.Add(this.menuStripMain);
@@ -557,7 +655,9 @@ namespace PharmacyApp.Presentation
             this.contextMenuGrid.ResumeLayout(false);
             this.panelSearch.ResumeLayout(false);
             this.panelSearch.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.splitInventory)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvMedicines)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvSales)).EndInit();
             this.statusStripMain.ResumeLayout(false);
             this.statusStripMain.PerformLayout();
             this.ResumeLayout(false);

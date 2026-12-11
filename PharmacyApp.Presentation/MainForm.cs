@@ -113,6 +113,13 @@ namespace PharmacyApp.Presentation
             dgvMedicines.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "MinStockLevel", HeaderText = "Min Level", FillWeight = 45 });
             dgvMedicines.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Unit", HeaderText = "Unit", FillWeight = 40 });
             dgvMedicines.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "ExpiryDate", HeaderText = "Expiry Date", FillWeight = 65 });
+
+            dgvSales.Columns.Clear();
+            dgvSales.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "SaleId", HeaderText = "Sale ID", FillWeight = 45 });
+            dgvSales.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "SaleDate", HeaderText = "Date & Time", FillWeight = 85 });
+            dgvSales.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "PaymentMethod", HeaderText = "Payment Method", FillWeight = 60 });
+            dgvSales.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TotalAmount", HeaderText = "Total ($)", FillWeight = 50, DefaultCellStyle = new DataGridViewCellStyle { Format = "F2" } });
+            dgvSales.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "PrescriptionId", HeaderText = "Prescription Ref", FillWeight = 55 });
         }
 
         public void RefreshData()
@@ -180,6 +187,77 @@ namespace PharmacyApp.Presentation
                 lblAlertSummary.Text = "✅ All stock levels normal";
                 lblAlertSummary.ForeColor = Color.DarkGreen;
             }
+
+            RefreshQueueAndSalesViews();
+        }
+
+        private void RefreshQueueAndSalesViews()
+        {
+            var pending = _dispenseQueue.GetPending();
+            lvQueue.BeginUpdate();
+            lvQueue.Items.Clear();
+            foreach (var rx in pending)
+            {
+                var item = new ListViewItem(rx.PrescriptionId);
+                item.SubItems.Add(rx.PatientName);
+                item.SubItems.Add(rx.DoctorName);
+                item.SubItems.Add(rx.Date.ToShortDateString());
+                item.SubItems.Add(rx.Items.Count.ToString());
+                item.SubItems.Add(rx.Notes);
+                lvQueue.Items.Add(item);
+            }
+            lvQueue.EndUpdate();
+
+            lblQueueCount.Text = $"Pending in FIFO Queue: {pending.Count}";
+            tabQueue.Text = $"⏳ Dispensing Queue ({pending.Count})";
+            btnDispenseNext.Enabled = pending.Count > 0;
+
+            var sales = _saleRepository.GetAll().OrderByDescending(s => s.SaleDate).ToList();
+            dgvSales.DataSource = sales;
+            tabSales.Text = $"🧾 Sales History ({sales.Count})";
+        }
+
+        private void BtnDispenseNext_Click(object? sender, EventArgs e)
+        {
+            var next = _dispenseQueue.Peek();
+            if (next is null) return;
+
+            foreach (var item in next.Items)
+            {
+                var med = _medicineRepository.GetById(item.MedicineId);
+                if (med is null || med.StockQuantity < item.Quantity)
+                {
+                    MessageBox.Show(
+                        $"Cannot dispense {next.PrescriptionId}: insufficient stock for '{item.MedicineName}'.",
+                        "Dispense Blocked",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+
+            _dispenseQueue.Dequeue();
+            foreach (var item in next.Items)
+            {
+                var med = _medicineRepository.GetById(item.MedicineId)!;
+                med.StockQuantity -= item.Quantity;
+                _medicineRepository.Update(med);
+            }
+
+            _saleRepository.Add(new Sale
+            {
+                SaleDate = DateTime.Now,
+                PaymentMethod = "Prescription",
+                PrescriptionId = next.PrescriptionId,
+                Items = new List<SaleItem>(next.Items)
+            });
+
+            RefreshData();
+            MessageBox.Show(
+                $"Dispensed {next.PrescriptionId} for {next.PatientName}. Inventory and Sales History updated.",
+                "Prescription Dispensed",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
         }
 
         private void DgvMedicines_SelectionChanged(object? sender, EventArgs e)
@@ -374,7 +452,7 @@ namespace PharmacyApp.Presentation
 
         private void MenuOperationsPrescription_Click(object? sender, EventArgs e)
         {
-            using var form = new PrescriptionForm(_medicineRepository, _prescriptionRepository);
+            using var form = new PrescriptionForm(_medicineRepository, _prescriptionRepository, _dispenseQueue);
             if (form.ShowDialog(this) == DialogResult.OK)
             {
                 RefreshData();
