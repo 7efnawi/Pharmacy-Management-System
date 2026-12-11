@@ -124,6 +124,30 @@ namespace PharmacyApp.Domain.Repositories
             }
         }
 
+        public void LoadAll(IEnumerable<Medicine> medicines)
+        {
+            if (medicines is null) throw new ArgumentNullException(nameof(medicines));
+
+            lock (_lock)
+            {
+                _medicines.Clear();
+                _byId.Clear();
+
+                foreach (var med in medicines)
+                {
+                    if (med is null) continue;
+                    if (string.IsNullOrWhiteSpace(med.MedicineId))
+                    {
+                        med.MedicineId = GenerateNextId();
+                    }
+                    _medicines.Add(med);
+                    _byId[med.MedicineId] = med;
+                }
+
+                _nextSequence = IdSequenceHelper.NextSequenceAfter(_byId.Keys, "MED-");
+            }
+        }
+
         private string GenerateNextId()
         {
             string candidate;
@@ -137,21 +161,14 @@ namespace PharmacyApp.Domain.Repositories
 
         private void SeedDefaults()
         {
-            var defaults = new[]
+            LoadAll(new[]
             {
                 new Medicine { MedicineId = "MED-001", Name = "Panadol Extra 500mg", Category = "Analgesic", Manufacturer = "GSK", Price = 18.00m, StockQuantity = 120, MinStockLevel = 25, ExpiryDate = DateTime.Now.AddMonths(18), Unit = "Box" },
                 new Medicine { MedicineId = "MED-002", Name = "Amoxicillin 500mg", Category = "Antibiotic", Manufacturer = "MedicalUnion", Price = 32.50m, StockQuantity = 8, MinStockLevel = 20, ExpiryDate = DateTime.Now.AddMonths(10), Unit = "Strip" }, // Low Stock
                 new Medicine { MedicineId = "MED-003", Name = "Augmentin 1g", Category = "Antibiotic", Manufacturer = "GSK", Price = 95.00m, StockQuantity = 15, MinStockLevel = 10, ExpiryDate = DateTime.Now.AddDays(20), Unit = "Box" }, // Expiring Soon
                 new Medicine { MedicineId = "MED-004", Name = "Cataflam 50mg", Category = "NSAID", Manufacturer = "Novartis", Price = 28.00m, StockQuantity = 60, MinStockLevel = 15, ExpiryDate = DateTime.Now.AddMonths(24), Unit = "Box" },
                 new Medicine { MedicineId = "MED-005", Name = "Concor 5mg", Category = "Cardiovascular", Manufacturer = "Merck", Price = 45.00m, StockQuantity = 5, MinStockLevel = 15, ExpiryDate = DateTime.Now.AddMonths(12), Unit = "Box" } // Low Stock
-            };
-
-            foreach (var med in defaults)
-            {
-                _medicines.Add(med);
-                _byId[med.MedicineId] = med;
-            }
-            _nextSequence = defaults.Length + 1;
+            });
         }
     }
 }

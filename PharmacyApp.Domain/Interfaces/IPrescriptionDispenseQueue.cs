@@ -14,5 +14,6 @@ namespace PharmacyApp.Domain.Interfaces
         Prescription? Dequeue();
         IReadOnlyList<Prescription> GetPending();
         void Clear();
+        void LoadAll(IEnumerable<Prescription> prescriptions);
     }
 }

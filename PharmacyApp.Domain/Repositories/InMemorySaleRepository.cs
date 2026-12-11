@@ -47,6 +47,30 @@ namespace PharmacyApp.Domain.Repositories
             }
         }
 
+        public void LoadAll(IEnumerable<Sale> sales)
+        {
+            if (sales is null) throw new ArgumentNullException(nameof(sales));
+
+            lock (_lock)
+            {
+                _sales.Clear();
+                _byId.Clear();
+
+                foreach (var sale in sales)
+                {
+                    if (sale is null) continue;
+                    if (string.IsNullOrWhiteSpace(sale.SaleId))
+                    {
+                        sale.SaleId = GenerateNextId();
+                    }
+                    _sales.Add(sale);
+                    _byId[sale.SaleId] = sale;
+                }
+
+                _nextSequence = IdSequenceHelper.NextSequenceAfter(_byId.Keys, "SAL-");
+            }
+        }
+
         private string GenerateNextId()
         {
             string candidate;

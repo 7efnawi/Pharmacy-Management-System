@@ -13,5 +13,6 @@ namespace PharmacyApp.Domain.Interfaces
         IEnumerable<Medicine> Search(string query);
         IEnumerable<Medicine> GetLowStock();
         IEnumerable<Medicine> GetExpiringSoon(int withinDays = 30);
+        void LoadAll(IEnumerable<Medicine> medicines);
     }
 }

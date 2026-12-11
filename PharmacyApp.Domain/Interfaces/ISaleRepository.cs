@@ -8,5 +8,6 @@ namespace PharmacyApp.Domain.Interfaces
         void Add(Sale sale);
         Sale? GetById(string saleId);
         IEnumerable<Sale> GetAll();
+        void LoadAll(IEnumerable<Sale> sales);
     }
 }

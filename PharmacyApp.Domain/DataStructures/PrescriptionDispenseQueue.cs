@@ -85,5 +85,26 @@ namespace PharmacyApp.Domain.DataStructures
                 _queuedIds.Clear();
             }
         }
+
+        public void LoadAll(IEnumerable<Prescription> prescriptions)
+        {
+            if (prescriptions is null) throw new ArgumentNullException(nameof(prescriptions));
+
+            lock (_lock)
+            {
+                _queue.Clear();
+                _queuedIds.Clear();
+
+                foreach (var rx in prescriptions)
+                {
+                    if (rx is null) continue;
+                    if (!string.IsNullOrWhiteSpace(rx.PrescriptionId) && !_queuedIds.Add(rx.PrescriptionId))
+                    {
+                        continue;
+                    }
+                    _queue.Enqueue(rx);
+                }
+            }
+        }
     }
 }

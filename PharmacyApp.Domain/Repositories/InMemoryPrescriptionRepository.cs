@@ -47,6 +47,30 @@ namespace PharmacyApp.Domain.Repositories
             }
         }
 
+        public void LoadAll(IEnumerable<Prescription> prescriptions)
+        {
+            if (prescriptions is null) throw new ArgumentNullException(nameof(prescriptions));
+
+            lock (_lock)
+            {
+                _prescriptions.Clear();
+                _byId.Clear();
+
+                foreach (var rx in prescriptions)
+                {
+                    if (rx is null) continue;
+                    if (string.IsNullOrWhiteSpace(rx.PrescriptionId))
+                    {
+                        rx.PrescriptionId = GenerateNextId();
+                    }
+                    _prescriptions.Add(rx);
+                    _byId[rx.PrescriptionId] = rx;
+                }
+
+                _nextSequence = IdSequenceHelper.NextSequenceAfter(_byId.Keys, "RX-");
+            }
+        }
+
         private string GenerateNextId()
         {
             string candidate;
