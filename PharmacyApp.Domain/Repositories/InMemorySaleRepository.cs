@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PharmacyApp.Domain.Entities;
@@ -8,25 +9,33 @@ namespace PharmacyApp.Domain.Repositories
     public class InMemorySaleRepository : ISaleRepository
     {
         private readonly List<Sale> _sales = new();
+        private readonly Dictionary<string, Sale> _byId = new(StringComparer.OrdinalIgnoreCase);
+        private int _nextSequence = 1;
         private readonly object _lock = new();
 
         public void Add(Sale sale)
         {
+            if (sale is null) throw new ArgumentNullException(nameof(sale));
+
             lock (_lock)
             {
                 if (string.IsNullOrWhiteSpace(sale.SaleId))
                 {
-                    sale.SaleId = $"SAL-{_sales.Count + 1:D4}";
+                    sale.SaleId = GenerateNextId();
                 }
+
                 _sales.Add(sale);
+                _byId[sale.SaleId] = sale;
             }
         }
 
         public Sale? GetById(string saleId)
         {
+            if (string.IsNullOrWhiteSpace(saleId)) return null;
+
             lock (_lock)
             {
-                return _sales.FirstOrDefault(s => s.SaleId == saleId);
+                return _byId.TryGetValue(saleId, out var sale) ? sale : null;
             }
         }
 
@@ -36,6 +45,17 @@ namespace PharmacyApp.Domain.Repositories
             {
                 return _sales.ToList();
             }
+        }
+
+        private string GenerateNextId()
+        {
+            string candidate;
+            do
+            {
+                candidate = $"SAL-{_nextSequence++:D4}";
+            } while (_byId.ContainsKey(candidate));
+
+            return candidate;
         }
     }
 }
