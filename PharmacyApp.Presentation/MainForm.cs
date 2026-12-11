@@ -56,7 +56,11 @@ namespace PharmacyApp.Presentation
 
         private void LoadPersistedData()
         {
-            if (!File.Exists(_dataFilePath)) return;
+            if (!File.Exists(_dataFilePath))
+            {
+                SeedInitialWorkspaceData();
+                return;
+            }
 
             try
             {
@@ -70,6 +74,79 @@ namespace PharmacyApp.Presentation
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
+        }
+
+        private void SeedInitialWorkspaceData()
+        {
+            _medicineRepository.Add(new Medicine { Name = "Vitamin D3 1000IU", Category = "Vitamin", Manufacturer = "Bayer", Price = 22.00m, StockQuantity = 85, MinStockLevel = 20, ExpiryDate = DateTime.Now.AddMonths(16), Unit = "Box" });
+            _medicineRepository.Add(new Medicine { Name = "Zyrtec 10mg", Category = "Antihistamine", Manufacturer = "UCB", Price = 35.00m, StockQuantity = 6, MinStockLevel = 15, ExpiryDate = DateTime.Now.AddMonths(9), Unit = "Strip" });
+            _medicineRepository.Add(new Medicine { Name = "Nexium 40mg", Category = "Gastrointestinal", Manufacturer = "AstraZeneca", Price = 110.00m, StockQuantity = 40, MinStockLevel = 10, ExpiryDate = DateTime.Now.AddMonths(14), Unit = "Box" });
+            _medicineRepository.Add(new Medicine { Name = "Fucidin Cream", Category = "Dermatology", Manufacturer = "LEO Pharma", Price = 42.00m, StockQuantity = 18, MinStockLevel = 12, ExpiryDate = DateTime.Now.AddDays(18), Unit = "Box" });
+            _medicineRepository.Add(new Medicine { Name = "Lipitor 20mg", Category = "Cardiovascular", Manufacturer = "Pfizer", Price = 88.00m, StockQuantity = 70, MinStockLevel = 20, ExpiryDate = DateTime.Now.AddMonths(20), Unit = "Box" });
+
+            _saleRepository.Add(new Sale
+            {
+                SaleDate = DateTime.Now.AddHours(-4),
+                PaymentMethod = "Cash",
+                Items = new List<SaleItem>
+                {
+                    new() { MedicineId = "MED-001", MedicineName = "Panadol Extra 500mg", Quantity = 2, UnitPrice = 18.00m },
+                    new() { MedicineId = "MED-004", MedicineName = "Cataflam 50mg", Quantity = 1, UnitPrice = 28.00m }
+                }
+            });
+            _saleRepository.Add(new Sale
+            {
+                SaleDate = DateTime.Now.AddHours(-2),
+                PaymentMethod = "Credit Card",
+                Items = new List<SaleItem>
+                {
+                    new() { MedicineId = "MED-008", MedicineName = "Nexium 40mg", Quantity = 1, UnitPrice = 110.00m }
+                }
+            });
+
+            var rxDone = new Prescription
+            {
+                PatientName = "Youssef Ali",
+                DoctorName = "Dr. Sara Medhat",
+                Date = DateTime.Today,
+                Notes = "Take 1 tablet after breakfast",
+                Items = new List<SaleItem> { new() { MedicineId = "MED-010", MedicineName = "Lipitor 20mg", Quantity = 1, UnitPrice = 88.00m } }
+            };
+            _prescriptionRepository.Add(rxDone);
+            _saleRepository.Add(new Sale
+            {
+                SaleDate = DateTime.Now.AddHours(-1),
+                PaymentMethod = "Prescription",
+                PrescriptionId = rxDone.PrescriptionId,
+                Items = new List<SaleItem>(rxDone.Items)
+            });
+
+            var rxQueue1 = new Prescription
+            {
+                PatientName = "Mariam Hassan",
+                DoctorName = "Dr. Ahmed Nabil",
+                Date = DateTime.Today,
+                Notes = "1 box every 12 hours for 7 days",
+                Items = new List<SaleItem> { new() { MedicineId = "MED-003", MedicineName = "Augmentin 1g", Quantity = 1, UnitPrice = 95.00m } }
+            };
+            var rxQueue2 = new Prescription
+            {
+                PatientName = "Khaled Mahmoud",
+                DoctorName = "Dr. Mona Samir",
+                Date = DateTime.Today,
+                Notes = "Apply twice daily + Vitamin D3 daily",
+                Items = new List<SaleItem>
+                {
+                    new() { MedicineId = "MED-009", MedicineName = "Fucidin Cream", Quantity = 1, UnitPrice = 42.00m },
+                    new() { MedicineId = "MED-006", MedicineName = "Vitamin D3 1000IU", Quantity = 1, UnitPrice = 22.00m }
+                }
+            };
+            _prescriptionRepository.Add(rxQueue1);
+            _prescriptionRepository.Add(rxQueue2);
+            _dispenseQueue.Enqueue(rxQueue1);
+            _dispenseQueue.Enqueue(rxQueue2);
+
+            try { _storageService.Save(_dataFilePath, BuildSnapshot()); } catch { }
         }
 
         private void ApplySnapshot(PharmacyDataSnapshot snapshot)
