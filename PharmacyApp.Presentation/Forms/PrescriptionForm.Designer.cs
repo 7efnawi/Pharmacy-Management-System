@@ -19,17 +19,19 @@ namespace PharmacyApp.Presentation.Forms
         private Label lblItemSelect;
         private ComboBox cboMedicines;
         private Label lblQuantity;
-        private TextBox txtQuantity;
+        private NumericUpDown nudQuantity;
         private Button btnAddItem;
         private Button btnRemoveItem;
         private DataGridView dgvItems;
 
         private Label lblNotes;
-        private TextBox txtNotes;
+        private RichTextBox rtbNotes;
 
         private Label lblError;
         private Button btnSave;
         private Button btnCancel;
+        private ErrorProvider errorProvider1;
+        private ToolTip toolTip1;
 
         protected override void Dispose(bool disposing)
         {
@@ -40,6 +42,8 @@ namespace PharmacyApp.Presentation.Forms
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
+            errorProvider1 = new ErrorProvider(this.components) { BlinkStyle = ErrorBlinkStyle.NeverBlink, ContainerControl = this };
+            toolTip1 = new ToolTip(this.components);
 
             lblTitle = new Label
             {
@@ -49,15 +53,12 @@ namespace PharmacyApp.Presentation.Forms
                 Size = new Size(350, 25)
             };
 
-            // Patient Name
             lblPatient = new Label { Text = "Patient Name*:", Location = new Point(20, 55), Size = new Size(110, 20) };
-            txtPatientName = new TextBox { Location = new Point(135, 52), Size = new Size(250, 23), PlaceholderText = "e.g. John Doe", TabIndex = 0 };
+            txtPatientName = new TextBox { Location = new Point(135, 52), Size = new Size(245, 23), PlaceholderText = "e.g. John Doe", TabIndex = 0 };
 
-            // Doctor Name
-            lblDoctor = new Label { Text = "Doctor Name*:", Location = new Point(410, 55), Size = new Size(100, 20) };
-            txtDoctorName = new TextBox { Location = new Point(515, 52), Size = new Size(220, 23), PlaceholderText = "e.g. Dr. Robert Smith", TabIndex = 1 };
+            lblDoctor = new Label { Text = "Doctor Name*:", Location = new Point(405, 55), Size = new Size(100, 20) };
+            txtDoctorName = new TextBox { Location = new Point(510, 52), Size = new Size(215, 23), PlaceholderText = "e.g. Dr. Robert Smith", TabIndex = 1 };
 
-            // Prescription Date
             lblDate = new Label { Text = "Date*:", Location = new Point(20, 90), Size = new Size(110, 20) };
             dtpDate = new DateTimePicker
             {
@@ -68,25 +69,25 @@ namespace PharmacyApp.Presentation.Forms
                 TabIndex = 2
             };
 
-            // Medicine selection row
             lblItemSelect = new Label { Text = "Medicine*:", Location = new Point(20, 128), Size = new Size(80, 20) };
             cboMedicines = new ComboBox
             {
                 Location = new Point(135, 125),
-                Size = new Size(250, 23),
+                Size = new Size(245, 23),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 TabIndex = 3
             };
 
-            lblQuantity = new Label { Text = "Qty*:", Location = new Point(400, 128), Size = new Size(40, 20) };
-            txtQuantity = new TextBox
+            lblQuantity = new Label { Text = "Qty*:", Location = new Point(395, 128), Size = new Size(40, 20) };
+            nudQuantity = new NumericUpDown
             {
-                Location = new Point(445, 125),
-                Size = new Size(60, 23),
-                Text = "1",
+                Location = new Point(440, 125),
+                Size = new Size(70, 23),
+                Minimum = 1,
+                Maximum = 1000,
+                Value = 1,
                 TabIndex = 4
             };
-            txtQuantity.KeyPress += (s, e) => { if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true; };
 
             btnAddItem = new Button
             {
@@ -108,11 +109,10 @@ namespace PharmacyApp.Presentation.Forms
             };
             btnRemoveItem.Click += new EventHandler(this.BtnRemoveItem_Click);
 
-            // Prescribed items grid
             dgvItems = new DataGridView
             {
                 Location = new Point(20, 160),
-                Size = new Size(715, 170),
+                Size = new Size(715, 165),
                 ReadOnly = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -122,32 +122,29 @@ namespace PharmacyApp.Presentation.Forms
                 TabIndex = 7
             };
 
-            // Notes
-            lblNotes = new Label { Text = "Instructions / Notes:", Location = new Point(20, 342), Size = new Size(130, 20) };
-            txtNotes = new TextBox
+            lblNotes = new Label { Text = "Instructions / Notes:", Location = new Point(20, 338), Size = new Size(130, 20) };
+            rtbNotes = new RichTextBox
             {
-                Location = new Point(155, 340),
-                Size = new Size(580, 45),
-                Multiline = true,
-                PlaceholderText = "Dosage instructions, contraindications, or refills...",
+                Location = new Point(155, 336),
+                Size = new Size(580, 52),
+                BorderStyle = BorderStyle.FixedSingle,
+                ScrollBars = RichTextBoxScrollBars.Vertical,
                 TabIndex = 8
             };
 
-            // Error Label
             lblError = new Label
             {
-                Location = new Point(20, 395),
+                Location = new Point(20, 398),
                 Size = new Size(715, 20),
                 ForeColor = Color.Crimson,
                 Font = new Font("Segoe UI", 8.5F),
                 Visible = false
             };
 
-            // Buttons
             btnSave = new Button
             {
                 Text = "✔ Save Prescription",
-                Location = new Point(475, 425),
+                Location = new Point(475, 428),
                 Size = new Size(150, 35),
                 BackColor = Color.SeaGreen,
                 ForeColor = Color.White,
@@ -159,11 +156,14 @@ namespace PharmacyApp.Presentation.Forms
             btnCancel = new Button
             {
                 Text = "Cancel",
-                Location = new Point(635, 425),
+                Location = new Point(635, 428),
                 Size = new Size(100, 35),
                 TabIndex = 10
             };
             btnCancel.Click += new EventHandler(this.BtnCancel_Click);
+
+            toolTip1.SetToolTip(nudQuantity, "Prescribed units (1 - 1,000)");
+            toolTip1.SetToolTip(rtbNotes, "Dosage instructions, contraindications, or pharmacist notes (supports Ctrl+C / Ctrl+V)");
 
             this.ClientSize = new Size(760, 480);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -178,9 +178,9 @@ namespace PharmacyApp.Presentation.Forms
                 lblPatient, txtPatientName,
                 lblDoctor, txtDoctorName,
                 lblDate, dtpDate,
-                lblItemSelect, cboMedicines, lblQuantity, txtQuantity, btnAddItem, btnRemoveItem,
+                lblItemSelect, cboMedicines, lblQuantity, nudQuantity, btnAddItem, btnRemoveItem,
                 dgvItems,
-                lblNotes, txtNotes,
+                lblNotes, rtbNotes,
                 lblError, btnSave, btnCancel
             });
         }

@@ -63,15 +63,17 @@ namespace PharmacyApp.Presentation.Forms
         private void DgvAvailable_SelectionChanged(object? sender, EventArgs e)
         {
             lblError.Visible = false;
+            errorProvider1.Clear();
         }
 
         private void BtnAddToCart_Click(object? sender, EventArgs e)
         {
             lblError.Visible = false;
+            errorProvider1.Clear();
 
             if (dgvAvailable.CurrentRow?.DataBoundItem is not Medicine med)
             {
-                ShowError("Please select a medicine from the list first.");
+                ShowFieldError(dgvAvailable, "Please select a medicine from the list first.");
                 return;
             }
 
@@ -80,16 +82,14 @@ namespace PharmacyApp.Presentation.Forms
                 .Sum(i => i.Quantity);
 
             int remainingStock = med.StockQuantity - alreadyInCart;
+            int qty = (int)nudQuantity.Value;
 
-            var (ok, err) = InputValidator.ValidateSaleQuantity(txtQuantity.Text, remainingStock);
+            var (ok, err) = InputValidator.ValidateSaleQuantity(qty.ToString(), remainingStock);
             if (!ok)
             {
-                ShowError(err);
-                txtQuantity.Focus();
+                ShowFieldError(nudQuantity, err);
                 return;
             }
-
-            int qty = int.Parse(txtQuantity.Text);
 
             var existingCartItem = _cartItems.FirstOrDefault(i => i.MedicineId == med.MedicineId);
             if (existingCartItem != null)
@@ -107,17 +107,18 @@ namespace PharmacyApp.Presentation.Forms
                 });
             }
 
-            txtQuantity.Text = "1";
+            nudQuantity.Value = 1;
             UpdateCartView();
         }
 
         private void BtnRemoveFromCart_Click(object? sender, EventArgs e)
         {
             lblError.Visible = false;
+            errorProvider1.Clear();
 
             if (dgvCart.CurrentRow?.DataBoundItem is not SaleItem selectedItem)
             {
-                ShowError("Please select an item from the cart to remove.");
+                ShowFieldError(dgvCart, "Please select an item from the cart to remove.");
                 return;
             }
 
@@ -191,6 +192,13 @@ namespace PharmacyApp.Presentation.Forms
         private void BtnCancel_Click(object? sender, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
+        }
+
+        private void ShowFieldError(Control control, string message)
+        {
+            errorProvider1.SetError(control, message);
+            ShowError(message);
+            control.Focus();
         }
 
         private void ShowError(string message)

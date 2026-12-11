@@ -14,14 +14,19 @@ namespace PharmacyApp.Presentation.Forms
     {
         private readonly IMedicineRepository _medicineRepo;
         private readonly IPrescriptionRepository _prescriptionRepo;
+        private readonly IPrescriptionDispenseQueue? _dispenseQueue;
         private readonly List<SaleItem> _items = new();
         private List<Medicine> _medicineList = new();
 
-        public PrescriptionForm(IMedicineRepository medicineRepo, IPrescriptionRepository prescriptionRepo)
+        public PrescriptionForm(
+            IMedicineRepository medicineRepo,
+            IPrescriptionRepository prescriptionRepo,
+            IPrescriptionDispenseQueue? dispenseQueue = null)
         {
             InitializeComponent();
             _medicineRepo = medicineRepo;
             _prescriptionRepo = prescriptionRepo;
+            _dispenseQueue = dispenseQueue;
 
             Text = "New Prescription Record";
             SetupGrid();
@@ -50,17 +55,18 @@ namespace PharmacyApp.Presentation.Forms
         private void BtnAddItem_Click(object? sender, EventArgs e)
         {
             lblError.Visible = false;
+            errorProvider1.Clear();
 
             if (cboMedicines.SelectedItem is not Medicine med)
             {
-                ShowError("Please select a medicine.");
+                ShowFieldError(cboMedicines, "Please select a medicine.");
                 return;
             }
 
-            if (!int.TryParse(txtQuantity.Text, out int qty) || qty <= 0)
+            int qty = (int)nudQuantity.Value;
+            if (qty <= 0)
             {
-                ShowError("Quantity must be a positive whole number.");
-                txtQuantity.Focus();
+                ShowFieldError(nudQuantity, "Quantity must be a positive whole number.");
                 return;
             }
 
@@ -80,17 +86,18 @@ namespace PharmacyApp.Presentation.Forms
                 });
             }
 
-            txtQuantity.Text = "1";
+            nudQuantity.Value = 1;
             UpdateItemsGrid();
         }
 
         private void BtnRemoveItem_Click(object? sender, EventArgs e)
         {
             lblError.Visible = false;
+            errorProvider1.Clear();
 
             if (dgvItems.CurrentRow?.DataBoundItem is not SaleItem selected)
             {
-                ShowError("Please select an item from the list to remove.");
+                ShowFieldError(dgvItems, "Please select an item from the list to remove.");
                 return;
             }
 
@@ -107,46 +114,41 @@ namespace PharmacyApp.Presentation.Forms
         private void BtnSave_Click(object? sender, EventArgs e)
         {
             lblError.Visible = false;
+            errorProvider1.Clear();
 
             var patientName = txtPatientName.Text.Trim();
             if (string.IsNullOrWhiteSpace(patientName))
             {
-                ShowError("Patient name is required.");
-                txtPatientName.Focus();
+                ShowFieldError(txtPatientName, "Patient name is required.");
                 return;
             }
             if (patientName.Length > 100)
             {
-                ShowError("Patient name must not exceed 100 characters.");
-                txtPatientName.Focus();
+                ShowFieldError(txtPatientName, "Patient name must not exceed 100 characters.");
                 return;
             }
 
             var doctorName = txtDoctorName.Text.Trim();
             if (string.IsNullOrWhiteSpace(doctorName))
             {
-                ShowError("Doctor name is required.");
-                txtDoctorName.Focus();
+                ShowFieldError(txtDoctorName, "Doctor name is required.");
                 return;
             }
             if (doctorName.Length > 100)
             {
-                ShowError("Doctor name must not exceed 100 characters.");
-                txtDoctorName.Focus();
+                ShowFieldError(txtDoctorName, "Doctor name must not exceed 100 characters.");
                 return;
             }
 
             if (dtpDate.Value.Date > DateTime.Today)
             {
-                ShowError("Prescription date cannot be in the future.");
-                dtpDate.Focus();
+                ShowFieldError(dtpDate, "Prescription date cannot be in the future.");
                 return;
             }
 
             if (_items.Count == 0)
             {
-                ShowError("At least one prescribed medicine item must be added.");
-                cboMedicines.Focus();
+                ShowFieldError(cboMedicines, "At least one prescribed medicine item must be added.");
                 return;
             }
 
@@ -155,11 +157,12 @@ namespace PharmacyApp.Presentation.Forms
                 PatientName = patientName,
                 DoctorName = doctorName,
                 Date = dtpDate.Value.Date,
-                Notes = txtNotes.Text.Trim(),
+                Notes = rtbNotes.Text.Trim(),
                 Items = new List<SaleItem>(_items)
             };
 
             _prescriptionRepo.Add(prescription);
+            _dispenseQueue?.Enqueue(prescription);
 
             MessageBox.Show(
                 $"Prescription archived successfully!\nRef: {prescription.PrescriptionId}\nPatient: {prescription.PatientName}\nDoctor: {prescription.DoctorName}\nItems: {prescription.Items.Count}",
@@ -175,10 +178,12 @@ namespace PharmacyApp.Presentation.Forms
             DialogResult = DialogResult.Cancel;
         }
 
-        private void ShowError(string message)
+        private void ShowFieldError(Control control, string message)
         {
+            errorProvider1.SetError(control, message);
             lblError.Text = $"⚠ {message}";
             lblError.Visible = true;
+            control.Focus();
         }
     }
 }
