@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PharmacyApp.Domain.DataStructures;
 using PharmacyApp.Domain.Entities;
+using PharmacyApp.Domain.Interfaces;
 using PharmacyApp.Domain.Repositories;
 
 namespace PharmacyApp.Tests.Domain
@@ -90,6 +92,70 @@ namespace PharmacyApp.Tests.Domain
             Assert.AreEqual("Card", saleRepo.GetById(s2.SaleId.ToLowerInvariant())?.PaymentMethod);
             Assert.AreNotEqual(p1.PrescriptionId, p2.PrescriptionId);
             Assert.AreEqual("Sara", rxRepo.GetById(p2.PrescriptionId.ToLowerInvariant())?.PatientName);
+        }
+
+        [TestMethod]
+        public void DispenseQueue_EnqueueAndDequeue_FollowsFifoOrder()
+        {
+            // Arrange
+            IPrescriptionDispenseQueue queue = new PrescriptionDispenseQueue();
+            var rx1 = new Prescription { PrescriptionId = "RX-0001", PatientName = "Ahmed" };
+            var rx2 = new Prescription { PrescriptionId = "RX-0002", PatientName = "Mona" };
+
+            // Act
+            queue.Enqueue(rx1);
+            queue.Enqueue(rx2);
+
+            // Assert
+            Assert.AreEqual(2, queue.Count);
+            Assert.AreEqual("RX-0001", queue.Peek()?.PrescriptionId);
+            Assert.AreEqual(2, queue.Count); // Peek must not remove
+
+            var first = queue.Dequeue();
+            var second = queue.Dequeue();
+
+            Assert.AreEqual("RX-0001", first?.PrescriptionId);
+            Assert.AreEqual("RX-0002", second?.PrescriptionId);
+            Assert.AreEqual(0, queue.Count);
+        }
+
+        [TestMethod]
+        public void DispenseQueue_WhenEmpty_PeekAndDequeueReturnNullSafely()
+        {
+            IPrescriptionDispenseQueue queue = new PrescriptionDispenseQueue();
+
+            Assert.AreEqual(0, queue.Count);
+            Assert.IsNull(queue.Peek());
+            Assert.IsNull(queue.Dequeue());
+            Assert.HasCount(0, queue.GetPending());
+        }
+
+        [TestMethod]
+        public void DispenseQueue_PreventsDuplicatePrescriptionId_AndRejectsNull()
+        {
+            IPrescriptionDispenseQueue queue = new PrescriptionDispenseQueue();
+            var rx1 = new Prescription { PrescriptionId = "RX-0001", PatientName = "Ali" };
+            var duplicate = new Prescription { PrescriptionId = "rx-0001", PatientName = "Ali Copy" };
+
+            queue.Enqueue(rx1);
+            queue.Enqueue(duplicate);
+
+            Assert.AreEqual(1, queue.Count);
+            Assert.HasCount(1, queue.GetPending());
+
+            bool threwOnNull = false;
+            try
+            {
+                queue.Enqueue(null!);
+            }
+            catch (ArgumentNullException)
+            {
+                threwOnNull = true;
+            }
+            Assert.IsTrue(threwOnNull);
+
+            queue.Clear();
+            Assert.AreEqual(0, queue.Count);
         }
     }
 }
