@@ -157,5 +157,94 @@ namespace PharmacyApp.Tests.Domain
             queue.Clear();
             Assert.AreEqual(0, queue.Count);
         }
+
+        [TestMethod]
+        public void Medicine_Clone_CreatesIndependentSnapshotCopy()
+        {
+            var original = new Medicine
+            {
+                MedicineId = "MED-010",
+                Name = "Panadol",
+                Category = "Analgesic",
+                Manufacturer = "GSK",
+                Price = 20m,
+                StockQuantity = 50,
+                MinStockLevel = 10,
+                ExpiryDate = new DateTime(2028, 1, 1),
+                Unit = "Box"
+            };
+
+            var copy = original.Clone();
+            original.Price = 99m;
+            original.StockQuantity = 0;
+
+            Assert.AreEqual("MED-010", copy.MedicineId);
+            Assert.AreEqual("Panadol", copy.Name);
+            Assert.AreEqual(20m, copy.Price);
+            Assert.AreEqual(50, copy.StockQuantity);
+            Assert.AreNotSame(original, copy);
+        }
+
+        [TestMethod]
+        public void InventoryHistoryStack_PushAndPop_FollowsLifoOrder()
+        {
+            IInventoryHistoryStack stack = new InventoryHistoryStack();
+            var action1 = new InventoryAction
+            {
+                ActionType = InventoryActionType.Add,
+                AfterSnapshot = new Medicine { MedicineId = "MED-001", Name = "First" },
+                Description = "Added MED-001"
+            };
+            var action2 = new InventoryAction
+            {
+                ActionType = InventoryActionType.Update,
+                BeforeSnapshot = new Medicine { MedicineId = "MED-001", Price = 10m },
+                AfterSnapshot = new Medicine { MedicineId = "MED-001", Price = 15m },
+                Description = "Updated MED-001"
+            };
+
+            stack.Push(action1);
+            stack.Push(action2);
+
+            Assert.IsTrue(stack.CanUndo);
+            Assert.AreEqual(2, stack.Count);
+            Assert.AreEqual(InventoryActionType.Update, stack.Peek()?.ActionType);
+            Assert.AreEqual(2, stack.Count);
+
+            var popped1 = stack.Pop();
+            var popped2 = stack.Pop();
+
+            Assert.AreEqual(InventoryActionType.Update, popped1?.ActionType);
+            Assert.AreEqual(InventoryActionType.Add, popped2?.ActionType);
+            Assert.IsFalse(stack.CanUndo);
+            Assert.AreEqual(0, stack.Count);
+        }
+
+        [TestMethod]
+        public void InventoryHistoryStack_WhenEmpty_ReturnsNullAndRejectsNullPush()
+        {
+            IInventoryHistoryStack stack = new InventoryHistoryStack();
+
+            Assert.IsFalse(stack.CanUndo);
+            Assert.IsNull(stack.Peek());
+            Assert.IsNull(stack.Pop());
+
+            bool threwOnNull = false;
+            try
+            {
+                stack.Push(null!);
+            }
+            catch (ArgumentNullException)
+            {
+                threwOnNull = true;
+            }
+            Assert.IsTrue(threwOnNull);
+
+            stack.Push(new InventoryAction { ActionType = InventoryActionType.Delete });
+            Assert.AreEqual(1, stack.Count);
+            stack.Clear();
+            Assert.AreEqual(0, stack.Count);
+            Assert.IsFalse(stack.CanUndo);
+        }
     }
 }

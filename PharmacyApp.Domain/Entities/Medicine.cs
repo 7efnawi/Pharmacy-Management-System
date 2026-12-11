@@ -18,5 +18,21 @@ namespace PharmacyApp.Domain.Entities
         public bool IsLowStock => StockQuantity < MinStockLevel;
         public bool IsExpiringSoon => ExpiryDate <= DateTime.Now.AddDays(30) && ExpiryDate > DateTime.Now;
         public bool IsExpired => ExpiryDate <= DateTime.Now;
+
+        /// <summary>
+        /// Creates an independent snapshot copy of this Medicine for undo history or clipboard operations.
+        /// </summary>
+        public Medicine Clone() => new()
+        {
+            MedicineId = MedicineId,
+            Name = Name,
+            Category = Category,
+            Manufacturer = Manufacturer,
+            Price = Price,
+            StockQuantity = StockQuantity,
+            MinStockLevel = MinStockLevel,
+            ExpiryDate = ExpiryDate,
+            Unit = Unit
+        };
     }
 }
