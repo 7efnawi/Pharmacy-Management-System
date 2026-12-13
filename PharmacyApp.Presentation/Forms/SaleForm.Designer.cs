@@ -121,7 +121,7 @@ namespace PharmacyApp.Presentation.Forms
             // Right GroupBox: Cart & Checkout
             grpCart = new GroupBox
             {
-                Text = "2. Active Cart & Payment",
+                Text = "2. Active Cart && Payment",
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 Location = new Point(420, 45),
                 Size = new Size(395, 360)
@@ -196,8 +196,8 @@ namespace PharmacyApp.Presentation.Forms
             btnCheckout = new Button
             {
                 Text = "✔ Complete Sale",
-                Location = new Point(555, 445),
-                Size = new Size(135, 35),
+                Location = new Point(535, 445),
+                Size = new Size(155, 35),
                 BackColor = Color.SeaGreen,
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold),

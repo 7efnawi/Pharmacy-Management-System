@@ -15,10 +15,10 @@
 
 ---
 
-### 🖥️ Live Application Showcase
+### 🖥️ Live Application Showcase (Version 2)
 
-![Pharmacy Management System Main Dashboard](docs/ScreenShots/dashboard_main.png)
-*Figure 1: Main Dashboard displaying real-time inventory DataGridView, responsive GDI+ Stock Chart, search filtering, and triple-path command toolbars.*
+![Pharmacy Management System Main Dashboard](docs/ScreenShots/v2_dashboard_inventory.png)
+*Figure 1: Main Dashboard displaying TabControl, resizable SplitContainer, GDI+ Stock Chart, 20-command toolbar (Undo/Save), and clean DataGridView.*
 
 </div>
 
@@ -83,42 +83,45 @@
 
 ## 📸 Visual Showcase & UI Gallery
 
-### 1. 🖥️ Main Dashboard & GDI+ Stock Visualization
-The primary workspace combines the **Triple-Path command toolbar**, **real-time inventory DataGridView**, and **custom hardware-accelerated GDI+ Stock Chart**. Rows are dynamically styled to signal stock health (red for critical stock, yellow for approaching expiry).
+### 1. 🖥️ Main Dashboard, Dispensing Queue & Sales History (`MainForm`)
+The primary workspace combines a **20-command Triple-Path toolbar**, **TabControl** (`Inventory & Stock Chart`, `Dispensing Queue (FIFO)`, `Sales History`), **resizable SplitContainer**, and **custom GDI+ Stock Chart** with clean non-redundant grid columns.
 
 <div align="center">
-  <img src="docs/ScreenShots/dashboard_main.png" alt="Main Dashboard & GDI+ Stock Chart" width="95%" />
-  <p><em>Figure 1: Main Dashboard displaying real-time inventory DataGridView, responsive GDI+ Stock Chart, search filtering, and status strip.</em></p>
+  <img src="docs/ScreenShots/v2_dashboard_inventory.png" alt="Main Dashboard & GDI+ Stock Chart" width="95%" />
+  <p><em>Figure 1a: Inventory &amp; Stock Chart tab displaying 10 SKUs, color-coded thresholds, and GDI+ stock overview.</em></p>
+  <img src="docs/ScreenShots/v2_dispensing_queue.png" alt="Dispensing Queue FIFO ListView" width="47%" />
+  <img src="docs/ScreenShots/v2_sales_history.png" alt="Sales History Ledger" width="47%" />
+  <p><em>Figure 1b &amp; 1c: FIFO Dispensing Queue (ListView) and Sales History ledger tabs.</em></p>
 </div>
 
 ---
 
 ### 2. 💊 Medication Intake & Modification (`MedicineForm`)
-A dedicated modal dialog powered by Windows Forms `ErrorProvider` for adding new medications or updating existing items. Enforces strict input validation on product names, prices ($), positive stock counts, safety thresholds, and expiry dates.
+A dedicated modal dialog upgraded with **`NumericUpDown`** bounds and **`ErrorProvider`** field-anchored error icons for adding new medications or updating existing items.
 
 <div align="center">
-  <img src="docs/ScreenShots/medicine_dialog.png" alt="Medication Add and Edit Dialog" width="85%" />
-  <p><em>Figure 2: MedicineForm modal dialog featuring categorized input fields and real-time validation error cues.</em></p>
+  <img src="docs/ScreenShots/v2_medicine_dialog.png" alt="Medication Add and Edit Dialog" width="75%" />
+  <p><em>Figure 2: Upgraded MedicineForm featuring NumericUpDown controls and ErrorProvider validation cue.</em></p>
 </div>
 
 ---
 
 ### 3. 🛒 Point of Sale (POS) Cashier Terminal (`SaleForm`)
-A dual-grid cashier terminal enabling rapid customer checkout. The left grid allows instant catalog browsing and quantity selection, while the right grid tracks the active cart with live subtotal calculation, dynamic item removal, and automated inventory deduction upon checkout.
+A dual-grid cashier terminal organized with **`GroupBox`** frames and **`NumericUpDown`**, supporting both click-based checkout and **Catalog &rarr; Cart Drag-and-Drop** (`DragDropEffects.Copy`).
 
 <div align="center">
-  <img src="docs/ScreenShots/pos_dialog.png" alt="Point of Sale Checkout Dialog" width="85%" />
-  <p><em>Figure 3: SaleForm cashier terminal demonstrating active multi-item cart management, price computation, and cash checkout.</em></p>
+  <img src="docs/ScreenShots/v2_pos_dialog.png" alt="Point of Sale Checkout Dialog" width="85%" />
+  <p><em>Figure 3: Upgraded SaleForm cashier terminal with GroupBox sections, active cart, and Drag-and-Drop support.</em></p>
 </div>
 
 ---
 
 ### 4. 📋 Prescription Archival & Dispensing (`PrescriptionForm`)
-A specialized workflow for archiving patient prescriptions and dispensing regulated medications. Validates prescribing physician names, patient credentials, and dispensed quantities, with instant confirmation and stock synchronization.
+Archives patient prescriptions with **`NumericUpDown`** quantity, **`RichTextBox`** dosage notes, and automatic enqueueing into the FIFO dispensing queue.
 
 <div align="center">
-  <img src="docs/ScreenShots/prescription_dialog.png" alt="Prescription Archival and Dispensing Dialog" width="85%" />
-  <p><em>Figure 4: PrescriptionForm showing patient verification, itemized drug dosage assignment, and successful archival confirmation.</em></p>
+  <img src="docs/ScreenShots/v2_prescription_dialog.png" alt="Prescription Archival and Dispensing Dialog" width="85%" />
+  <p><em>Figure 4: Upgraded PrescriptionForm with RichTextBox instructions and FIFO queue integration.</em></p>
 </div>
 
 ---
@@ -312,6 +315,7 @@ The project includes four comprehensive academic research reports stored in the 
 | **P11 / M3** | Merit | Windows Controls Review & Upgrade (`NumericUpDown`, `ErrorProvider`, `TabControl`, `ListView`) | [Assignment2_Task3_WindowsControls_Report.md](docs/reports/Assignment2_Task3_WindowsControls_Report.md) |
 | **P12 / M4** | Merit | Dual-Format Clipboard (`Copy`/`Cut`/`Paste`) & Drag-and-Drop Interactions | [Assignment2_Task4_Clipboard_DragDrop_Report.md](docs/reports/Assignment2_Task4_Clipboard_DragDrop_Report.md) |
 | **P13 / D2** | Distinction | Integrated 9-Topic System Verification & Critical Evaluation | [Assignment2_Task5_Integration_Evaluation_Report.md](docs/reports/Assignment2_Task5_Integration_Evaluation_Report.md) |
+| **Complete Submission** | **PDF & MD** | **Unified Assignment 2 Complete Report (with Live Screenshots & Diagrams)** | [**PDF Report**](docs/reports/Assignment2_Complete_Report.pdf) &bull; [**Markdown**](docs/reports/Assignment2_Complete_Report.md) |
 
 ---
 

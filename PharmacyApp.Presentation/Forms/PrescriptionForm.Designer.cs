@@ -48,16 +48,17 @@ namespace PharmacyApp.Presentation.Forms
             lblTitle = new Label
             {
                 Text = "Prescription Archival & Dispensing",
+                UseMnemonic = false,
                 Font = new Font("Segoe UI", 12F, FontStyle.Bold),
                 Location = new Point(20, 15),
-                Size = new Size(350, 25)
+                Size = new Size(420, 28)
             };
 
             lblPatient = new Label { Text = "Patient Name*:", Location = new Point(20, 55), Size = new Size(110, 20) };
             txtPatientName = new TextBox { Location = new Point(135, 52), Size = new Size(245, 23), PlaceholderText = "e.g. John Doe", TabIndex = 0 };
 
-            lblDoctor = new Label { Text = "Doctor Name*:", Location = new Point(405, 55), Size = new Size(100, 20) };
-            txtDoctorName = new TextBox { Location = new Point(510, 52), Size = new Size(215, 23), PlaceholderText = "e.g. Dr. Robert Smith", TabIndex = 1 };
+            lblDoctor = new Label { Text = "Doctor Name*:", Location = new Point(400, 55), Size = new Size(110, 20) };
+            txtDoctorName = new TextBox { Location = new Point(515, 52), Size = new Size(220, 23), PlaceholderText = "e.g. Dr. Robert Smith", TabIndex = 1 };
 
             lblDate = new Label { Text = "Date*:", Location = new Point(20, 90), Size = new Size(110, 20) };
             dtpDate = new DateTimePicker
@@ -122,7 +123,7 @@ namespace PharmacyApp.Presentation.Forms
                 TabIndex = 7
             };
 
-            lblNotes = new Label { Text = "Instructions / Notes:", Location = new Point(20, 338), Size = new Size(130, 20) };
+            lblNotes = new Label { Text = "Instructions / Notes:", Location = new Point(20, 338), Size = new Size(130, 38) };
             rtbNotes = new RichTextBox
             {
                 Location = new Point(155, 336),

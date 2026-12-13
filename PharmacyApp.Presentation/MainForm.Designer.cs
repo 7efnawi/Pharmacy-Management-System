@@ -663,13 +663,13 @@ namespace PharmacyApp.Presentation
             // 
             this.btnDispenseNext.Text = "✔ Dispense Next (FIFO)";
             this.btnDispenseNext.Location = new Point(10, 8);
-            this.btnDispenseNext.Size = new Size(175, 28);
+            this.btnDispenseNext.Size = new Size(215, 28);
             this.btnDispenseNext.BackColor = Color.SeaGreen;
             this.btnDispenseNext.ForeColor = Color.White;
             this.btnDispenseNext.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.btnDispenseNext.Click += new System.EventHandler(this.BtnDispenseNext_Click);
 
-            this.lblQueueCount.Location = new Point(200, 13);
+            this.lblQueueCount.Location = new Point(235, 13);
             this.lblQueueCount.Size = new Size(300, 20);
             this.lblQueueCount.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             this.lblQueueCount.Text = "Pending in FIFO Queue: 0";
